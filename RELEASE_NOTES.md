@@ -1,8 +1,8 @@
-# GH Downloader v1.3.1
+# GH Downloader v2.0.0
 
-> 终端里的 GitHub Release 下载助手 —— 全屏交互、按类型筛选、多线路择优、一键下载。
+> 终端编号菜单 + 桌面 GUI + 全屏 TUI，`ghd` 一条命令直达下载。
 
-本版为 **稳定性与一致性版本**：修掉了开着代理工具时下载全线失败的问题，把两套界面的菜单编号统一成同一套，让全屏界面和文本菜单的「检查更新」走同一套限流规则，并让发布产物可以在任何机器上复现打包。
+本版为 **命令行入口与界面分层版本**：新增 `ghd` 命令，把参数分派集中到一处、各界面代码各归其位；终端默认回到 v1.2.0 那种只输编号的文本菜单，但功能一点没少；GUI 的仓库地址框改成多行，一次可粘多个仓库。
 
 ---
 
@@ -10,8 +10,8 @@
 
 | 文件 | 说明 |
 | --- | --- |
-| `GHDownloader-Windows-V1.3.1-Setup.exe` | **推荐。** 安装版，双击运行，自动配置快捷方式与卸载项 |
-| `GHDownloader-Windows-V1.3.1.zip` | 便携版，解压后直接运行 `GH Downloader.exe`，无需安装 |
+| `GHDownloader-Windows-V2.0.0-Setup.exe` | **推荐。** 安装版，双击运行，自动配置快捷方式与卸载项 |
+| `GHDownloader-Windows-V2.0.0.zip` | 便携版，解压后直接运行 `GH Downloader.exe`，无需安装 |
 
 两种文件均无需安装 Python，功能完全一致。
 
@@ -19,41 +19,44 @@
 
 ```bash
 # 安装版（Windows）
-wget "https://github.com/netuser2011/gh-release-helper/releases/download/v1.3.1/GHDownloader-Windows-V1.3.1-Setup.exe"
+wget "https://github.com/netuser2011/gh-release-helper/releases/download/v2.0.0/GHDownloader-Windows-V2.0.0-Setup.exe"
 
 # 便携版
-wget -O ghdownloader.zip "https://github.com/netuser2011/gh-release-helper/releases/download/v1.3.1/GHDownloader-Windows-V1.3.1.zip"
+wget -O ghdownloader.zip "https://github.com/netuser2011/gh-release-helper/releases/download/v2.0.0/GHDownloader-Windows-V2.0.0.zip"
 ```
 
-已经是 v1.3.0 的话不用手动下载：打开程序 → 菜单 `4`「检查更新」，确认后会自动下载安装包并升级。
+已经是 v1.3.x 的话不用手动下载：打开程序 → 菜单 `4`「检查更新」，确认后会自动下载安装包并升级。
 
 ---
 
 ## 本版变更
 
-### 修复
+### 新增
 
-- **开着代理工具时下载全线失败。** 代理工具常把 `[::1]`、`::1` 这类 IPv6 字面量写进 `NO_PROXY`，httpx 0.28 会把每一项当 URL 解析并抛 `InvalidURL: Invalid port`，导致线路测速和终端下载一个都跑不起来。现在构造 httpx 客户端期间临时清洗 `NO_PROXY`，构造完立刻还原环境变量，你不需要改任何系统设置；`requests` 那条路径不受影响。
-- **全屏界面「检查更新」会静默裁剪收藏。** 未配 Token 时超过 40 个原本一声不响只查前 40、超过 30 个不问就砍到 30，和文本菜单「直接拒绝 / 先问一句」的行为不一致。现在两条界面共用同一份判定逻辑，拒绝条件、确认弹窗、提示文案完全一致。
-- **全屏界面的「检查更新」没有限流保护。** 无 Token 的 40 个上限、有 Token 的 30 个确认、0.5 秒间隔、低配额提前停止、403/429 停批，现在和文本菜单走同一条路径。
-- **资产文件名撞上 Windows 保留设备名（`CON`、`NUL`、`COM1` 等）时直接下载失败。** 净化后的名字命中保留名时自动加下划线。
-- **并发测速在超时或异常路径上会甩出裸异常**，把整个下载流程带崩；现在转成该线路的「测速异常」明细，未完成任务的取消也会等收尾，不再留「Task was destroyed」告警。
-- **全屏界面的自更新只认 Setup.exe**，仓库只发便携 zip 时更新不了；现在和文本菜单共用安装包选型，没有 exe 时 zip 兜底。
+- **`ghd` 命令行入口**：像 `nmap` 一样，装一次后任何目录直接 `ghd <参数>`，不必再敲 `python main.py`。
+  ```bash
+  ghd                      # 默认：终端文本菜单（输入 1/2/3）
+  ghd --tui                # 终端全屏 TUI（Textual）
+  ghd --gui                # 图形界面（PySide6）
+  ghd --f 关键词            # 查找仓库，按星标列出候选
+  ghd --d user/repo        # 下载该仓库最新 Release 资产
+  ghd --help               # 查看全部参数
+  ```
+  Windows 下把项目目录加入 PATH 即可用自带的 `ghd.cmd`；也可用 `pip install -e .` 注册全局 `ghd` 命令。
+
+- **`--f` / `--d` 直接查找与下载**：`ghd --f 关键词` 只搜名字、按星标排序；`ghd --d user/repo` 直接进该仓库最新 Release 的资产页，走完整下载流程。实现分别在 `cli.py` 的 `find()` / `download()`。
+
+- **GUI 仓库地址框改为多行**：从单行输入框换成约 4 行高的多行框，标签承诺的"每行一个"现在真的可用，一次粘贴多个仓库即可批量扫描。
 
 ### 变更
 
-- **两套界面菜单编号统一。** `GHR_NO_TUI` / 管道 / CI 下的文本菜单此前是「4 退出、5 检查更新、0 配 Token」，和全屏界面的「4 检查更新、5 配 Token、0 退出」互相打架——同一个数字在两个界面干不同的事。现在同一个数字在两个界面做同一件事：`1-4` 业务流程、`5` 配置 Token、`0` 退出。
-- 资产类型优先展示表去掉 `mas` / `kmassix` 两个实际不存在的后缀；没列到的后缀仍按数量排在常见类型之后，筛选行为不变。
+- **终端默认回到 v1.2.0 的编号输入方式**：源码运行默认进文本菜单，只输编号、不用鼠标；但**功能保留当前全套**——断点续传、并发分段、多线路测速、按类型筛选、批量检查更新、程序自更新等一律不变。全屏 TUI 改为 `--tui` 显式进入，不再是默认。
+- **界面分层、各归其位**：`ghd.py` 的 `main()` 集中做参数分派；`main.py`（文本菜单）、`tui.py`（全屏 TUI）、`gui.py`（图形界面）、`cli.py`（查找/下载）各写各的。界面模块按需延迟导入，没装 PySide6 或 textual 也不影响其他模式。
+- **终端启动不再强依赖 textual**：必需依赖从四个降为 `requests` / `httpx` / `truststore` 三个；`textual` 只给可选的 `--tui`，`PySide6` 只给 `--gui`。
 
-### 改进
+### 文档
 
-- **启动依赖检查对齐 `requirements.txt`。** 现在一次检查 requests / httpx / textual / truststore 四个依赖，缺哪个报哪个，不再进了菜单才发现缺库。
-- **批量检查配额的预检只查一次。** 进循环前查一次 `/rate_limit`、循环内本地递减，不再每个仓库各打一次（行为不变，少一半网络往返）。
-
-### 打包
-
-- **发布产物可复现。** 打包配置此前是单文件模式、既不带 `version.txt` 也和实际发布的目录布局不一致（照它打包会得到 `_internal` 缺版本文件、程序自认 `V0.0.0`、永远提示有更新的包）。现在仓库里只保留一份与线上产物一致的 onedir 配置，并删掉遗留的旧 spec。
-- **受版本控制的文件里不再写死本机路径**（打包配置的图标、安装脚本的打包源目录），一律相对仓库根目录，换台机器不用改任何文件。
+- 全部 MD 与官网按当前代码重写：新增 `ghd` 用法与 PATH 配置、界面分层说明，去掉"全屏 TUI 为默认"的旧表述。
 
 ---
 
@@ -61,7 +64,7 @@ wget -O ghdownloader.zip "https://github.com/netuser2011/gh-release-helper/relea
 
 **安装版（推荐）：**
 
-1. 双击 `GHDownloader-Windows-V1.3.1-Setup.exe`
+1. 双击 `GHDownloader-Windows-V2.0.0-Setup.exe`
 2. 按向导选择安装路径（默认装到当前用户的程序目录）
 3. 完成后桌面与开始菜单各有一个快捷方式
 4. 卸载：设置 → 应用 → 已安装的应用 → 搜索 "GH Downloader" → 卸载
@@ -79,15 +82,13 @@ wget -O ghdownloader.zip "https://github.com/netuser2011/gh-release-helper/relea
 
 ## 从源码运行
 
-需要 Python 3.10+ 和 `requests` / `httpx` / `textual` / `truststore`：
+需要 Python 3.10+ 和 `requests` / `httpx` / `truststore`（GUI 另需 `PySide6`，全屏 TUI 另需 `textual`）：
 
 ```bash
 git clone https://github.com/netuser2011/gh-release-helper
 cd gh-release-helper
 pip install -r requirements.txt
-python main.py
+ghd                      # 终端文本菜单（先把项目目录加入 PATH），或直接 python main.py
 ```
-
----
 
 完整更新日志见 [CHANGELOG.md](https://github.com/netuser2011/gh-release-helper/blob/main/CHANGELOG.md)。有问题欢迎提 Issue。

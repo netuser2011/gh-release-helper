@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""命令行模式：一条命令直接打印最新 release 的全部下载链接。
+"""命令行业务：查找仓库、打印/下载 Release 资产链接。
 
-    python cli.py files-community/Files
-    python cli.py cli/cli --ext exe msi zip
-    python cli.py microsoft/vscode --no-latest --limit 3
-    python cli.py --token-url              # 只要 GitHub Token 创建页地址
+    python cli.py files-community/Files             # 打印最新 release 的下载链接
+    python cli.py cli/cli --ext exe msi zip         # 按扩展名筛选
+    python cli.py microsoft/vscode --no-latest      # 列出最近若干 release
+    python cli.py --token-url                       # 只要 Token 创建页地址
 
-适合不想进菜单、只想拿到链接的场景；需要搜索、收藏、自动下载请用 python main.py。
+也提供两个供 ghd 调用的函数：
+    find(keyword, token)      按名字查找仓库，按星标列出候选
+    download(repo, token)     进某仓库的 Release 资产页，走完整下载流程
 """
 
 from __future__ import annotations
@@ -39,6 +41,42 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--token-url", dest="token_url", action="store_true",
                         help="打印 GitHub Token 创建页地址后退出，用于解除 API 限流")
     return parser
+
+
+def find(keyword: str, token: str, limit: int = 10) -> int:
+    """ghd --f：按名字查找仓库，按星标排序列出候选。返回进程退出码。"""
+    keyword = (keyword or "").strip()
+    if not keyword:
+        print("错误：请给出要查找的仓库名关键词", file=sys.stderr)
+        return 2
+    try:
+        items, total = gh.search_repos(keyword, token, limit=limit)
+    except gh.GitHubError as exc:
+        print(f"\n错误：{exc}", file=sys.stderr)
+        return 1
+    if not items:
+        print(f'没有找到名字包含 "{keyword}" 的仓库，换个关键词试试。')
+        return 1
+    print(f'\n搜索 "{keyword}" 命中 {total} 个仓库，按星标列出前 {len(items)} 个：\n')
+    rows = []
+    for i, item in enumerate(items, 1):
+        stars = int(item.get("stargazers_count", 0) or 0)
+        rows.append([
+            str(i),
+            item.get("full_name", "(未知)"),
+            f"{stars / 1000:.1f}k" if stars >= 1000 else str(stars),
+            item.get("language") or "-",
+            ui.truncate(item.get("description") or "", 40),
+        ])
+    ui.table(rows, ["#", "仓库（作者/名字）", "星标", "语言", "简介"])
+    return 0
+
+
+def download(repo: str, token: str) -> int:
+    """ghd --d：进某仓库的 Release 资产页，走完整下载流程。返回进程退出码。"""
+    import main as app
+
+    return app.run_cli_entry(repo, token)
 
 
 def main(argv: list[str] | None = None) -> int:

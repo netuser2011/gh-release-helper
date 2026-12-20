@@ -16,7 +16,7 @@ rem  even though nothing failed. Chinese messages therefore live in the
 rem  Python program, not here.
 rem ---------------------------------------------------------------------
 
-rem --- prefer the project virtual environment (Textual is installed there) ---
+rem --- prefer the project virtual environment (dependencies are installed there) ---
 set "PYCMD="
 if exist "%~dp0.venv\Scripts\python.exe" (
     set "PYCMD=%~dp0.venv\Scripts\python.exe"
@@ -47,8 +47,8 @@ if not defined PYCMD (
     exit /b 1
 )
 
-rem --- install third-party dependencies on first run (textual is the TUI core) ---
-%PYCMD% -c "import textual, requests, httpx, truststore" >nul 2>nul
+rem --- install third-party dependencies on first run (terminal menu needs these three) ---
+%PYCMD% -c "import requests, httpx, truststore" >nul 2>nul
 if errorlevel 1 (
     echo First run: installing dependencies from requirements.txt ...
     %PYCMD% -m pip install -r requirements.txt

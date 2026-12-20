@@ -27,6 +27,9 @@ exe = EXE(
     bootloader_ignore_signals=False,
     strip=False,
     upx=False,
+    # GUI 骨架阶段保持 console=True：TUI 与 bootstrap 报错都依赖控制台。
+    # 等 GUI 界面定型、并安装 PySide6 后，再改 console=False 实现「双击无黑框」，
+    # 届时 bootstrap.fatal_exit 需改为弹窗呈现（见 gui.py 的 ImportError 兜底）。
     console=True,
     disable_windowed_traceback=False,
     argv_emulation=False,

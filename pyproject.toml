@@ -1,3 +1,35 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "gh-release-helper"
+version = "2.0.0"
+description = "GitHub Release 交互式下载助手：搜索、收藏、一键下载"
+requires-python = ">=3.10"
+dependencies = [
+    "requests>=2.28,<3",
+    "httpx>=0.27,<1",
+    "truststore>=0.9,<1",
+]
+
+# 项目是扁平结构（模块都在根目录），没有包目录，用 py-modules 声明。
+[tool.setuptools]
+py-modules = [
+    "ghd", "main", "cli", "gui", "tui", "flow_common", "self_update",
+    "post_download", "pager", "github_api", "downloader", "version",
+    "favorites", "ui", "syscert", "bootstrap",
+]
+
+# ghd 命令：装好后任何目录直接 `ghd <参数>`，等价于 `python main.py <参数>`。
+[project.scripts]
+ghd = "ghd:main"
+
+# 可选界面依赖：GUI 用 PySide6；旧全屏 TUI 用 textual（终端菜单不需要）。
+[project.optional-dependencies]
+gui = ["PySide6>=6.6,<7"]
+tui = ["textual>=0.80,<1"]
+
 # mypy 渐进式接入：现阶段只检查 4 个核心模块。
 # main.py / tui.py / ui.py 大量用 dict 传递 release/asset/favorite，
 # 严格模式会因缺键类型产生大量噪音，等核心模块干净后再逐步纳入。

@@ -13,10 +13,10 @@ python main.py                              # 进入交互菜单
 
 - Python 3.10+（`.github/workflows/ci.yml` 会在 3.10 / 3.11 / 3.12 / 3.13 上各跑一遍，
   本地请用 3.10 验一次语法兼容性）。
-- 共四个第三方依赖：`requests`（GitHub REST API 读接口）、`httpx`（下载 / 测速，
-  asyncio 并发）、`textual`（全屏 TUI，内部依赖 `rich`）、`truststore`
-  （把系统已受信任的 CA 注入 ssl，等效浏览器证书基线）。
-- 无需任何 GUI 框架。界面统一走 `textual`（全屏）+ `rich`（表格 / 横幅 / 进度条），
+- 终端菜单必需三个第三方依赖：`requests`（GitHub REST API 读接口）、`httpx`（下载 / 测速，
+  asyncio 并发）、`truststore`（把系统已受信任的 CA 注入 ssl，等效浏览器证书基线）。
+  `textual` 只服务留在仓库里的旧全屏 TUI（`tui.py`），终端默认不进它，可不装。
+- GUI 是独立的一套，用 `PySide6`（`gui.py` 延迟导入）。终端界面自己渲染表格 / 横幅 / 进度条，
   不要另外引入 `colorama` / `tqdm` / `urwid` 之类的渲染或进度条依赖。
 
 ## 跑测试
@@ -56,9 +56,9 @@ python -m unittest tests.test_core.DownloadTest.test_bytes_land_in_one_file
 
 ## 加功能时
 
-- **新菜单项**：`main.py` 的 `MENU_ITEMS` 与 `dispatch()`、`tui.py` 的 `MENU` **必须一起改**，
-  同一个编号在两种界面里要干同一件事（历史坑：TUI 是 4 检查更新 / 5 配 Token / 0 退出，
-  降级菜单一度是 4 退出 / 5 检查更新 / 0 配 Token，文档怎么写都错一半）。`dispatch` 的返回值
+- **新菜单项**：改 `main.py` 的 `MENU_ITEMS` 与 `dispatch()`。终端是唯一默认入口；`tui.py`
+  是旧全屏界面，若继续维护它的 `MENU`，编号要保持一致（历史坑：4 检查更新 / 5 配 Token /
+  0 退出，降级菜单一度是 4 退出 / 5 检查更新 / 0 配 Token）。`dispatch` 的返回值
   只有 `pause` / `again` 两种语义。主菜单会清屏重画，所以任何需要用户读完的信息
   都要走 `notice`，不能只 `print`。
 - **1-4 是四大业务流程，别往里塞别的**：辅助功能放在 `SUPPORT_ITEMS`（`5` 配置 Token、

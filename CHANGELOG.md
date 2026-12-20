@@ -3,6 +3,26 @@
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循
 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.0] - 2026-12-20
+
+### 新增
+
+- **`ghd` 命令行入口**：像 `nmap` 那样装一次、到处直接 `ghd <参数>`，不用再敲 `python main.py`。参数分派集中在 `ghd.py` 的 `main()`，各界面代码各归其位。Windows 下把项目目录加入 PATH 即可用 `ghd.cmd`；也可用 `pip install -e .` 由 `pyproject.toml` 注册全局 `ghd` 命令。
+- **`--f` / `--d` 直接查找与下载**：`ghd --f 关键词` 按名字查找仓库并按星标列出候选，`ghd --d user/repo` 直接进该仓库最新 Release 的下载流程；两者由 `cli.py` 的 `find()` / `download()` 实现。
+- **GUI 仓库地址框改为多行**：从单行 `QLineEdit` 换成可换行的 `QTextEdit`（约 4 行高），标签说的"每行一个"现在名副其实，可一次粘多个仓库批量扫描。
+- **三种界面各自独立**：`main.py`（终端文本菜单）、`tui.py`（终端全屏 TUI）、`gui.py`（桌面 GUI）、`cli.py`（查找/下载）分层，模块按需延迟导入，没装 PySide6 / textual 也不影响其他模式。
+
+### 变更
+
+- **终端默认回到 v1.2.0 的编号输入方式**：源码运行默认进文本菜单，只输 1/2/3、不用鼠标点击；但功能保留当前全套（断点续传、并发分段、多线路测速、批量检查更新、程序自更新等）。全屏 TUI 改由 `--tui` 显式进入，不再是默认。
+- **终端启动不再强依赖 textual**：`bootstrap` 的必需依赖从四个降为 `requests` / `httpx` / `truststore` 三个；`textual` 只服务可选的 `--tui`，`PySide6` 只服务 `--gui`。
+- **版本号升级**：`version.txt` 为唯一真相源，本次升至 `V2.0.0`，打包与 installer 配置同步。
+
+### 文档
+
+- README / CONTRIBUTING / PUBLISHING / SECURITY 与官网按当前代码重写：新增 `ghd` 用法与 PATH 配置、界面分层说明，去掉"全屏 TUI 为默认"的旧表述。
+- 更新日志补齐本版本，Release 正文同步到 `RELEASE_NOTES.md`。
+
 ## [1.3.1] - 2026-11-24
 
 ### 变更
@@ -229,7 +249,8 @@
 - 本机若有 HTTPS 中间人代理（SteamTools、Charles、企业网关），SSL 校验会失败，
   需要把它的根证书通过 `REQUESTS_CA_BUNDLE` 交给 requests，详见 README 常见问题。
 
-[Unreleased]: https://github.com/netuser2011/gh-release-helper/compare/v1.3.1...HEAD
+[Unreleased]: https://github.com/netuser2011/gh-release-helper/compare/v2.0.0...HEAD
+[2.0.0]: https://github.com/netuser2011/gh-release-helper/compare/v1.3.1...v2.0.0
 [1.3.1]: https://github.com/netuser2011/gh-release-helper/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/netuser2011/gh-release-helper/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/netuser2011/gh-release-helper/compare/v1.1.1...v1.2.0

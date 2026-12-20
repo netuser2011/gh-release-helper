@@ -17,8 +17,10 @@ import traceback
 
 MIN_PYTHON = (3, 10)
 
-# 与 requirements.txt 保持一致；缺任意一个都启动不了（textual 是 TUI 核心）
-REQUIRED_MODULES = ("requests", "httpx", "textual", "truststore")
+# 终端文本菜单必需的依赖；缺任意一个都启动不了。
+# textual 只给留在仓库里的旧全屏 TUI（tui.py）用，终端默认不再进它，故不强制检查。
+# PySide6 只给 GUI 版本用，且 gui.py 延迟导入 + 自行提示，所以也不列入强制检查。
+REQUIRED_MODULES = ("requests", "httpx", "truststore")
 
 
 def _crash_log_path():
@@ -59,7 +61,7 @@ def fatal_exit(message, err=None, code=1):
 
 
 def ensure_runtime():
-    """检查 Python 版本与 requirements.txt 的四个第三方依赖，通过则返回 requests 模块。"""
+    """检查 Python 版本与终端必需的第三方依赖，通过则返回 requests 模块。"""
     if sys.version_info < MIN_PYTHON:
         fatal_exit(
             "需要 Python %d.%d 或更高版本，当前是 %s。\n"

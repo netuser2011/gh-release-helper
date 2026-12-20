@@ -2,7 +2,11 @@
 requests>=2.28,<3
 # httpx：下载与测速（asyncio 并发）
 httpx>=0.27,<1
-# textual：终端 TUI 框架，替代 rich 做界面渲染（textual 内部依赖 rich，会自动带上）
+# textual：仅旧的全屏 TUI（tui.py）用，终端默认走编号文本菜单、不依赖它。
+# 保留此行是为了 tui.py 及其离线测试仍能运行；只想用终端菜单/GUI 时可以删掉。
 textual>=0.80,<1
 # truststore：直接信任操作系统证书存储（代理工具场景）
 truststore>=0.9,<1
+# PySide6：桌面 GUI 版本（Qt 6 官方 Python 绑定，LGPL）。
+# 延迟导入：不装它时终端文本菜单仍可正常使用，仅 GUI 模式不可用。
+PySide6>=6.6,<7

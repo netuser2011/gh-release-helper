@@ -1,6 +1,6 @@
 # GitHub Release 交互式下载助手
 
-一个跑在终端里的 GitHub Release 下载工具：不知道作者是谁也能用——只输入仓库名就能搜出候选仓库，选中后按后缀分组筛选资产，一键下载。全屏 TUI 交互、并发分段与断点续传、多线路测速择优、下载完自动运行安装包或解压、更新说明全屏查看、程序自身也能一键升级，也能自动信任系统证书，开着代理工具照样用。
+一个 GitHub Release 下载工具：不知道作者是谁也能用——只输入仓库名就能搜出候选仓库，选中后按后缀分组筛选资产，一键下载。终端里沿用 v1.2.0 的编号输入菜单（输入 1/2/3，不用鼠标点击），另有独立的桌面图形界面（PySide6）；并发分段与断点续传、多线路测速择优、下载完自动运行安装包或解压、更新说明全屏查看、程序自身也能一键升级，也能自动信任系统证书，开着代理工具照样用。
 
 全部走 GitHub 官方 REST API，不解析网页 HTML。
 
@@ -14,7 +14,6 @@
 GitHub Release 交互式下载助手  ·  搜索 · 收藏 · 一键下载
 收藏 3 个     Token 已配置 · 本地 .github_token     证书 已信任系统证书     下载目录 C:\Users\me\Downloads
 
-  ← 返回上一级
   1.  搜索仓库  —  按名字找项目，选一个看 Release 资产并下载
   2.  查看收藏  —  调出已存仓库的下载链接
   3.  添加收藏  —  把常用仓库存进收藏夹
@@ -27,23 +26,23 @@ GitHub Release 交互式下载助手  ·  搜索 · 收藏 · 一键下载
 
 - **不知道作者也能找**：只输入仓库名关键词，按星标排序列出候选（作者/名字、星标、语言），选中进入仓库页后点「查看更新说明」即可全屏查看最新 Release 的 Markdown 正文，方向键滚动、ESC 返回，不跳浏览器。
 - **收藏夹持久化**：以 `作者名/仓库名` 为键写入 `favorites.json`，附带星标、简介与上次看到的资产清单，重启后仍在；可删除，二次确认后列表与计数同步更新。
-- **批量检查更新**：菜单选「检查更新」，先看本程序自己有没有新版本，再一次遍历全部收藏仓库的最新 Release，对比上次 tag 与最新版本，展示更新摘要；内置限流保护（无 Token 最多 40 个、超过 30 个先问一句、403/429 自动停止），全屏界面与文本菜单走同一套规则。
-- **程序自更新**：发现新版本后可以直接下载安装包——优先 `Setup.exe`，没有就退回便携 zip。文本菜单里确认后走 `/VERYSILENT` 静默安装并写回 `version.txt`；全屏界面走「下载后处理」，下载完问你一句再启动安装向导。每一步都要你确认，程序不会背着你替换自己。
-- **三种下载方式，各做一件事**：终端下载到本地、唤起系统默认浏览器、只打印下载链接。全屏页面点按钮即可，不用输 1/2/3。
-- **下载后自动处理**：exe/msi 等安装包下载完弹窗询问是否直接运行；zip 下载完自动解压到同名文件夹并询问是否删除压缩包。
+- **批量检查更新**：菜单选「检查更新」，先看本程序自己有没有新版本，再一次遍历全部收藏仓库的最新 Release，对比上次 tag 与最新版本，展示更新摘要；内置限流保护（无 Token 最多 40 个、超过 30 个先问一句、403/429 自动停止），终端与 GUI 走同一套规则。
+- **程序自更新**：发现新版本后可以直接下载安装包——优先 `Setup.exe`，没有就退回便携 zip。终端里确认后走 `/VERYSILENT` 静默安装并写回 `version.txt`；GUI 走「下载后处理」，下载完问你一句再启动安装向导。每一步都要你确认，程序不会背着你替换自己。
+- **三种下载方式，各做一件事**：终端下载到本地、唤起系统默认浏览器、只打印下载链接。终端里输编号选择，GUI 里点按钮即可。
+- **下载后自动处理**：exe/msi 等安装包下载完询问是否直接运行；zip 下载完自动解压到同名文件夹并询问是否删除压缩包。
 - **并发分段**：文件 ≥ 512 KB 且服务器支持 `Range` 时自动切成多段，用 asyncio 并发下载（默认 8 路，`GHR_THREADS` 可调 1-16），完成后按总字节数核对；并发被镜像/代理限制时自动回退单流。
 - **断点续传**：网络中断或按 Ctrl+C 会保留 `.part` 和进度记录，下次重跑只补未完成的段；文件变化（ETag / 长度不符）则自动从头下载，不会串味。
 - **多线路测速择优**：内置 1 条直连 + 6 个公共镜像的 HTTPS 白名单，自动并发探测各线路吞吐（排除首字节延迟，避免误判），挑最快的一条并在下载页展示线路评分；全都不通时逐条列出原因。镜像不接受临时输入，防止文件被第三方替换。
 - **按类型筛选**：Release 资产先按 ZIP / EXE / MSI / TAR / APK 等后缀分组，目录里只列类型与文件数，选一种后再列该类型下的具体文件。
-- **全屏界面 + 可点击返回**：所有页面都有「← 返回上一级」按钮，ESC 也能返回；每个页面顶部有状态行，底部有键位提示。
-- **两套界面同一套键位**：默认是 Textual 全屏 TUI；`GHR_NO_TUI`、管道输出或 CI 环境下自动降级成 rich 文本菜单，编号含义完全一致（`1-4` 业务流程、`5` 配置 Token、`0` 退出），看教程不会对错键。
+- **两套界面共享业务层**：桌面 GUI（PySide6，四标签三段式）与终端编号菜单（v1.2.0 的输入方式）各有入口，共用同一套下载/收藏/搜索逻辑。exe 双击进 GUI，源码终端进编号菜单；`--gui` 进图形界面，`--tui` / `--text` 进终端菜单。
+- **终端菜单**：编号输入、回车确认，不依赖鼠标；更新说明用全屏翻页查看（↑/↓ 滚动、Q 返回），管道/CI 下自动降级为纯文本。旧的全屏 TUI（`tui.py`）仍留在仓库里，但不再是默认入口。
 - **没资产也有出路**：某个 Release 没上传资产时，会列出 Release 发布页、GitHub 主页与作者官网供跳转；搜索选中仓库后也能先去网页看看再决定要不要下载。
 - **代理工具免折腾**：启动时通过 `truststore` 直接信任操作系统证书存储（含 Watt Toolkit / SteamTools 等代理工具装的根证书），无需手动导出 PEM 或退出代理。已设置 `REQUESTS_CA_BUNDLE` 时不覆盖，注入失败则静默降级。代理工具爱往 `NO_PROXY` 里塞 `[::1]` 这类 IPv6 字面量，httpx 会因此报 `InvalidURL` 让下载全线失败——程序在构造下载客户端时临时剔除这类条目，构造完立刻还原环境变量，你不用改系统设置。
 - **下载目录可选**：每次下载前可以选默认目录、仅本次换目录、换目录并永久记住，也可以一键恢复系统默认下载目录。
 - **只复制链接**：也可以只打印下载链接，粘进浏览器或你惯用的任何下载工具都行。
 - **一键解除限流**：菜单按 `5` 就跳到 GitHub 的 Token 创建页（链接已带 `public_repo` 权限参数），
   粘贴回来只写本地 `.github_token`；Token 不进源码、不进日志，保存后也不会再打印一遍。
-- **终端友好**：Textual 全屏 TUI（方向键/鼠标 + 按钮操作），命令行模式仍用 rich 渲染表格与进度条（中英文、emoji 混排不错位），`NO_COLOR` 或管道输出时自动降级为纯文本。
+- **终端友好**：编号菜单 + 全屏翻页看更新说明，表格与进度条用自研渲染（中英文、emoji 混排不错位），`NO_COLOR` 或管道输出时自动降级为纯文本。
 - **异常明确**：网络不通、超时、SSL 被代理拦截、仓库不存在、没有 release、API 限流，分别给出可读提示而不是裸 traceback。
 - **报错不会消失**：早期失败（Python 版本 / 缺依赖）写 `crash.log` 并等你按键；菜单里的错误会留在重画后的菜单顶部；未预料的崩溃打印完整 traceback 后落盘。
 - **上手无门槛**：所有仓库名、作者名、文件类型、保存位置都在终端里选编号或输入，不需要记任何命令行参数。
@@ -51,7 +50,7 @@ GitHub Release 交互式下载助手  ·  搜索 · 收藏 · 一键下载
 ## 环境要求
 
 - **安装版 / 便携版**：无需安装 Python，直接运行即可
-- **从源码运行**：Python 3.10 及以上，依赖 `requests` / `httpx` / `textual` / `truststore`，不用任何 GUI 框架
+- **从源码运行**：Python 3.10 及以上，终端必需 `requests` / `httpx` / `truststore`，GUI 另需 `PySide6`（`textual` 只服务可选的全屏 TUI，可不装）
 
 ## 安装
 
@@ -61,17 +60,17 @@ GitHub Release 交互式下载助手  ·  搜索 · 收藏 · 一键下载
 
 | 文件 | 说明 |
 | --- | --- |
-| [GHDownloader-Windows-V1.3.1-Setup.exe](https://github.com/netuser2011/gh-release-helper/releases/download/v1.3.1/GHDownloader-Windows-V1.3.1-Setup.exe) | 安装版，自动创建桌面/开始菜单快捷方式，支持从「已安装的应用」卸载 |
-| [GHDownloader-Windows-V1.3.1.zip](https://github.com/netuser2011/gh-release-helper/releases/download/v1.3.1/GHDownloader-Windows-V1.3.1.zip) | 便携版，解压后直接运行 `GH Downloader.exe`，无需安装 |
+| [GHDownloader-Windows-V2.0.0-Setup.exe](https://github.com/netuser2011/gh-release-helper/releases/download/v2.0.0/GHDownloader-Windows-V2.0.0-Setup.exe) | 安装版，自动创建桌面/开始菜单快捷方式，支持从「已安装的应用」卸载 |
+| [GHDownloader-Windows-V2.0.0.zip](https://github.com/netuser2011/gh-release-helper/releases/download/v2.0.0/GHDownloader-Windows-V2.0.0.zip) | 便携版，解压后直接运行 `GH Downloader.exe`，无需安装 |
 
 命令行下载：
 
 ```bash
 # 安装版
-wget "https://github.com/netuser2011/gh-release-helper/releases/download/v1.3.1/GHDownloader-Windows-V1.3.1-Setup.exe"
+wget "https://github.com/netuser2011/gh-release-helper/releases/download/v2.0.0/GHDownloader-Windows-V2.0.0-Setup.exe"
 
 # 便携版
-wget -O ghdownloader.zip "https://github.com/netuser2011/gh-release-helper/releases/download/v1.3.1/GHDownloader-Windows-V1.3.1.zip"
+wget -O ghdownloader.zip "https://github.com/netuser2011/gh-release-helper/releases/download/v2.0.0/GHDownloader-Windows-V2.0.0.zip"
 ```
 
 > 便携版解压后，`GH Downloader.exe` 与 `_internal/` 文件夹需保持在同一目录，不要单独移动 exe。
@@ -84,26 +83,64 @@ cd gh-release-helper
 pip install -r requirements.txt
 ```
 
-需要 Python 3.10+，依赖 `requests` / `httpx` / `textual` / `truststore`，见 `requirements.txt`。
+需要 Python 3.10+，终端菜单依赖 `requests` / `httpx` / `truststore`，GUI 另需 `PySide6`，见 `requirements.txt`。
 
 ## 使用
 
 ### 安装版 / 便携版
 
-双击 `GH Downloader.exe`（或快捷方式）即可进入交互菜单，与源码运行体验完全一致。无需安装 Python。
+双击 `GH Downloader.exe`（或快捷方式）即可进入**现代化图形界面**（PySide6），无需安装 Python。窗口顶部四个标签：
+
+- **精确下载**：填 `owner/repo`（每行一个，支持多个），扫描后列出该仓库所有 Release 资产，多仓库用下拉框切换。
+- **模糊搜索**：只知道仓库名也能搜，按星标排序列出所有候选（作者+仓库名），每行右侧爱心可收藏/取消，双击查看文件列表。
+- **收藏夹**：已收藏的仓库，双击查看缓存资产。
+- **设置**：只取最新版 / 包含 Pre-release、配置 Token（密码输入不回显）、选下载目录、配置测速线路池。
+
+每个功能页都是「上方输入 → 中间列表 → 底部进度条+开始下载」三段式。点「开始下载」时自动后台测速择优，结果不弹窗。想用终端版可以在 PowerShell 里运行命令（见下方）。
 
 ### 从源码运行
 
 不想碰命令行的话，直接双击 `Run.bat` 即可进入菜单。它会先找到本机 Python（优先 `py -3`，其次 `python`），
 发现缺 `requests` 时按 `requirements.txt` 自动装一次，之后任何报错都留在窗口里等你按键。
 
-### 进入交互界面
+### 用 `ghd` 命令（推荐，像 nmap 一样直接加参数）
 
-```bash
-python main.py
+不用每次敲 `python main.py`。项目自带 `ghd.cmd` 启动器，把项目目录加入 PATH 一次，
+以后在任何目录都能直接 `ghd <参数>`：
+
+```powershell
+# 一次性：把项目目录加到"当前用户"的 PATH（重开终端生效）
+$dir = "C:\Users\彭澎\Desktop\gh-release-helper"
+setx PATH "$env:PATH;$dir"
 ```
 
-TUI 检测到你真的在对着终端（而不是管道 / CI）时直接给全屏界面；否则是 rich 文本菜单。想看文本菜单的效果可以设 `GHR_NO_TUI=1`。
+加好后：
+
+```bash
+ghd                          # 默认：终端文本菜单（v1.2.0 编号输入方式）
+ghd --tui                    # 终端全屏 TUI（Textual）
+ghd --gui                    # 图形界面（PySide6）
+ghd --f 关键词                # 查找仓库，按星标列出候选
+ghd --d user/repo            # 下载该仓库最新 Release 资产
+ghd --help                   # 查看全部参数
+```
+
+所有参数分派都集中在 `ghd.py` 的 `main()` 里，各界面代码各归其位：
+`main.py`（文本菜单）、`tui.py`（全屏 TUI）、`gui.py`（图形界面）、`cli.py`（查找/下载）。
+如果装好了 pip，也可以走标准方式 `pip install -e .`，由 `pyproject.toml` 注册全局 `ghd` 命令。
+
+### 进入交互界面（终端菜单 / GUI 两套）
+
+不用 `ghd` 时，直接调脚本也一样：
+
+```bash
+python main.py            # 源码运行：进终端编号菜单（v1.2.0 输入方式）
+python main.py --gui      # 进桌面 GUI 窗口（PySide6）
+python main.py --tui      # 进终端全屏 TUI（Textual）
+python main.py --text     # 进终端编号菜单
+```
+
+打包后的 exe 双击默认进 GUI；源码运行进终端编号菜单。`ghd` 与 `python main.py` 的 `--gui` / `--tui` / `--text` 行为一致，各界面共享同一套业务层、互不干扰。
 
 ### 命令行模式：直接打印下载链接
 
@@ -148,13 +185,13 @@ python main.py files                   # 只知道名字，先搜索
 | `GITHUB_TOKEN` | Token 来源之一，优先级低于 `--token`、高于 `.github_token` |
 | `GHR_DOWNLOAD_DIR` | 覆盖默认下载目录，优先级高于 `config.json` |
 | `GHR_THREADS` | 分段下载并发数，默认 8，取值夹在 1-16，写非数字则回到默认 |
-| `GHR_NO_TUI` | 设了它就不进全屏 TUI，走 rich 文本菜单（管道 / CI 自动如此） |
+| `GHR_NO_TUI` | 兼容旧变量：设了它终端仍走编号菜单（管道 / CI 自动如此）；显式 `--gui` 不受影响 |
 | `NO_COLOR` / `FORCE_COLOR` | 关闭 / 强制颜色，只认非零值；`NO_COLOR=0` 不算开启 |
 | `REQUESTS_CA_BUNDLE` | 你手动指定证书时程序不覆盖，truststore 注入会让位 |
 
 | 本地文件 | 内容 | 是否提交 |
 | --- | --- | --- |
-| `version.txt` | 当前版本号的唯一真相源（`V1.3.1`），源码里不写死版本 | 提交 |
+| `version.txt` | 当前版本号的唯一真相源（`V2.0.0`），源码里不写死版本 | 提交 |
 | `favorites.json` | 收藏的仓库、星标、简介、上次看到的 tag 与资产清单 | 忽略 |
 | `config.json` | 记住的下载目录 | 忽略 |
 | `.github_token` | 本地 Token | 忽略 |
@@ -223,8 +260,11 @@ python main.py files                   # 只知道名字，先搜索
 
 ```
 gh-release-helper/
-├── main.py           # 交互入口：TTY 下把界面交给 tui.py，管道/CI/GHR_NO_TUI 走文本菜单；搜索/收藏/检查更新流程
-├── tui.py            # Textual 全屏 TUI：搜索/仓库/资产/下载/收藏/更新说明等页面
+├── ghd.py            # ghd 命令入口：main() 集中参数分派（默认菜单/--tui/--gui/--f/--d）
+├── ghd.cmd           # Windows 启动器：把项目目录加入 PATH 后即可任意目录直接 ghd <参数>
+├── main.py           # 交互入口：exe 默认 gui.py，源码进编号文本菜单；--gui 进 GUI，--tui/--text 进终端菜单
+├── gui.py            # PySide6 桌面 GUI：精确下载/模糊搜索/收藏夹/设置四标签，三段式布局，自动测速下载
+├── tui.py            # 终端全屏 TUI（Textual），由 ghd --tui 进入（默认不进）
 ├── flow_common.py    # 两种入口共用：Token 三级来源、批量检查更新的限流循环（40/30 上限、配额预检、403/429 停批）
 ├── self_update.py    # 本程序更新：查最新 Release、挑安装包、确认后才下载
 ├── post_download.py  # 下载后处理：启动安装包、解压 zip、删包
@@ -236,13 +276,13 @@ gh-release-helper/
 ├── syscert.py        # truststore 信任系统证书，解决代理工具导致的 SSL 错误
 ├── ui.py             # rich 表格/横幅/进度条、ANSI 颜色、UTF-8 输出、崩溃日志
 ├── version.py        # 版本号读取与比较
-├── bootstrap.py      # 启动前置检查：Python ≥ 3.10、四个依赖（requests/httpx/textual/truststore）、系统证书
+├── bootstrap.py      # 启动前置检查：Python ≥ 3.10、终端依赖（requests/httpx/truststore）、系统证书
 ├── Run.bat           # 双击启动：探测 Python、缺依赖自动装、出错停窗（纯 ASCII）
 ├── GHDownloader.spec # PyInstaller 打包配置（onedir，产物 dist/GH Downloader/）
 ├── setup.iss         # Inno Setup 脚本，产出 Windows 安装版
 ├── icon.ico          # 应用图标（打包与安装向导共用）
 ├── requirements.txt
-├── version.txt       # 版本号唯一真相源（V1.3.1）
+├── version.txt       # 版本号唯一真相源（V2.0.0）
 ├── .gitignore        # 忽略 favorites.json / config.json / crash.log / .github_token
 ├── .editorconfig     # 统一 UTF-8 与缩进，避免中文注释被写坏
 ├── LICENSE           # MIT
@@ -278,7 +318,7 @@ gh-release-helper/
 
 ```bash
 python -m pip install -r requirements.txt
-python -m unittest discover -s tests        # 272 个用例，全程离线
+python -m unittest discover -s tests        # 284 个用例，全程离线（GUI 测试用 offscreen）
 ```
 
 测试不会打 GitHub API（网络用假响应），也不会读写你的 `favorites.json`（落盘指向临时目录）。
@@ -314,13 +354,13 @@ Windows 7/8 的旧控制台不支持 ANSI。Windows 10 1511+ 会自动启用虚�
 程序支持断点续传：中断时会保留 `.part` 和进度记录，下次重跑同一个下载只补未完成的段（分段下载）或从断点接着下（单流）。只有链接失效、返回网页、字节数不符这类永久性失败才会清掉临时文件。同名文件也不会覆盖，会自动加 `(1)` 后缀。
 
 **Q：能不能不装第三方库？**
-不能。项目依赖 `requests`（GitHub API）、`httpx`（下载与测速）、`textual`（全屏交互界面）、`truststore`（系统证书）四个库，`pip install -r requirements.txt` 一句装齐。
+不能。终端菜单依赖 `requests`（GitHub API）、`httpx`（下载与测速）、`truststore`（系统证书）三个库；GUI 另需 `PySide6`；`textual` 只服务可选的全屏 TUI。`pip install -r requirements.txt` 一句装齐。只跑终端版可以不装 PySide6 和 textual。
 
 **Q：程序会偷偷自己更新吗？**
 不会。自更新只挂在「检查更新」这一步后面：你不点它，程序不会去查自己的新版本。点了也会依次问你「是否下载安装包」和「是否直接运行安装包」，任意一步选否都只是把文件留在下载目录里。文本菜单路径确认后走 `/VERYSILENT` 静默安装，全屏界面则弹出正常的安装向导——两种都会写明装了哪个版本。
 
 **Q：开着 Watt Toolkit 报 `InvalidURL: Invalid port`？**
-这是 v1.3.1 修掉的坑：代理工具会把 `[::1]`、`::1` 这类 IPv6 字面量写进 `NO_PROXY`，httpx 0.28 拿它当 URL 解析就直接抛异常，导致测速和下载全线失败。现在程序构造下载客户端时会临时忽略这些无法解析的条目，构造完立刻还原环境变量。升级到 v1.3.1 即可，不需要你改系统代理设置。
+这是 v2.0.0 修掉的坑：代理工具会把 `[::1]`、`::1` 这类 IPv6 字面量写进 `NO_PROXY`，httpx 0.28 拿它当 URL 解析就直接抛异常，导致测速和下载全线失败。现在程序构造下载客户端时会临时忽略这些无法解析的条目，构造完立刻还原环境变量。升级到 v2.0.0 即可，不需要你改系统代理设置。
 
 **Q：程序显示自己是 `V0.0.0`，或永远提示有更新？**
 版本号来自程序目录里的 `version.txt`（唯一真相源，源码里不写死）。这个文件丢了或内容没有数字，就会回退成 `V0.0.0`——任何真实 Release 都比它新，于是每次都提示更新。便携版请确认 `GH Downloader.exe` 和 `_internal/` 留在同一目录；`_internal\version.txt` 里应该是当前版本号。

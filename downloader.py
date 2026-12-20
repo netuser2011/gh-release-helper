@@ -25,7 +25,10 @@ _WINDOWS_RESERVED = frozenset(
 MIRRORS = tuple({"id": i, "label": i if i != "direct" else "直连 GitHub",
                  "prefix": "" if i == "direct" else f"https://{i}/"}
                 for i in ("direct", "ghproxy.net", "gh-proxy.com", "ghfast.top",
-                          "gh-proxy.org", "gh-proxy.eu.org", "ghp.keleyaa.com"))
+                          "gh-proxy.org", "ghproxy.cc", "gh.llkk.cc", "gitmirror",
+                          "cors.isteed", "gh-proxy.net", "ghproxy.cfd", "gh.xxooo.cf",
+                          "gitproxy.click", "ghp.ci", "gh.ddlc.top",
+                          "ghproxy.markxu"))
 AUTO_ROUTE = "auto"
 PROBE_BYTES, PROBE_TIMEOUT, PROBE_GRACE = 128 * 1024, 6, 2
 RANGE_TIMEOUT, PARALLEL_MIN_SIZE = (15, 60), 512 * 1024

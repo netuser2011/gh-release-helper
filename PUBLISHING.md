@@ -151,7 +151,7 @@ python -m pip install pyinstaller
 python -m PyInstaller --clean --noconfirm GHDownloader.spec   # → dist\GH Downloader\
 
 Compress-Archive -Path "dist\GH Downloader\*" `
-  -DestinationPath "Output\GHDownloader-Windows-V1.3.1.zip"   # 便携版
+  -DestinationPath "Output\GHDownloader-Windows-V2.0.0.zip"   # 便携版
 iscc setup.iss                                                # 安装版 → Output\...-Setup.exe
 ```
 
@@ -159,31 +159,31 @@ iscc setup.iss                                                # 安装版 → Ou
 
 | 位置 | 写法 |
 | --- | --- |
-| `version.txt` | 唯一真相源（`V1.3.1`）；源码里不写死版本号 |
-| `setup.iss` | `AppVersion=1.3.1` + `OutputBaseFilename=GHDownloader-Windows-V1.3.1-Setup` |
-| README / RELEASE_NOTES 的直链 | `.../releases/download/v1.3.1/GHDownloader-Windows-V1.3.1-Setup.exe` |
+| `version.txt` | 唯一真相源（`V2.0.0`）；源码里不写死版本号 |
+| `setup.iss` | `AppVersion=1.3.1` + `OutputBaseFilename=GHDownloader-Windows-V2.0.0-Setup` |
+| README / RELEASE_NOTES 的直链 | `.../releases/download/v2.0.0/GHDownloader-Windows-V2.0.0-Setup.exe` |
 | `docs/index.html` 的按钮链接 | 同上，便携版一起改 |
 
 打完先验三件事，不用联网：
 
 - `dist\GH Downloader\_internal\version.txt` 存在且是新版本号。缺了它，程序会认自己是
   `V0.0.0`（`version.py` 的回退值），检查更新永远提示有新版。
-- 双击 `dist\GH Downloader\GH Downloader.exe` 能进全屏 TUI，标题栏版本号正确。
+- 双击 `dist\GH Downloader\GH Downloader.exe` 能进桌面 GUI，标题栏版本号正确。
 - 便携版解压后 `GH Downloader.exe` 与 `_internal\` 必须留在同一目录，别单独搬 exe。
 
 ## 第 8 步：打 tag，发 Release
 
 ```bash
-git tag -a v1.3.1 -m "v1.3.1：代理兼容修复 / 键位统一 / 打包可复现"
-git push origin v1.3.1
+git tag -a v2.0.0 -m "v2.0.0：ghd 命令入口 / 界面分层 / 终端默认编号菜单"
+git push origin v2.0.0
 ```
 
-网页 → Releases → Draft new release → 选 `v1.3.1`：
+网页 → Releases → Draft new release → 选 `v2.0.0`：
 
-- **Release title**：`v1.3.1 代理兼容修复 · 键位统一 · 打包可复现`
+- **Release title**：`v2.0.0 ghd 命令入口 · 界面分层 · 终端默认编号菜单`
 - **Describe what this release does** 直接粘 `RELEASE_NOTES.md` 的正文，别只写一句"see changelog"
 - **上传两个二进制资产**（第 7 步的产物，名字必须和 README/官网的直链一字不差）：
-  `GHDownloader-Windows-V1.3.1-Setup.exe`、`GHDownloader-Windows-V1.3.1.zip`
+  `GHDownloader-Windows-V2.0.0-Setup.exe`、`GHDownloader-Windows-V2.0.0.zip`
 - 源码包交给 GitHub 自带的 `Source code (zip/tar.gz)`，不用自己 `git archive` 再传一份
 
 ## 第 9 步：让别人找到它
@@ -194,8 +194,8 @@ README 第一屏已经写清了「不知道作者也能找」这个卖点，可�
 - `awesome-cli-apps`、`awesome-python` 之类的清单仓库提 PR
 
 一句话介绍模板：
-> 不知道作者是谁也能用——只输入仓库名就能搜出候选，全屏 TUI 里选类型、选线路、一键下载，
-> 中断能续传。纯终端，Windows 有免 Python 的安装版。
+> 不知道作者是谁也能用——只输入仓库名就能搜出候选，终端里输编号选类型、选线路、一键下载，
+> 中断能续传。另有桌面 GUI，Windows 有免 Python 的安装版。
 
 ## 发布后自检清单
 
@@ -209,5 +209,5 @@ README 第一屏已经写清了「不知道作者也能找」这个卖点，可�
 - [ ] 新 issue 页面能看到「问题反馈 / 功能建议」两个模板
 - [ ] `git log --all -p -S "ghp_"` 无输出（确认历史里没有 Token）
 - [ ] Release 页面两个资产名与 README / RELEASE_NOTES / 官网的直链逐字一致，点开不是 404
-- [ ] 安装版与便携版各跑一次：TUI 标题栏版本号等于 `version.txt`，且「检查更新」不再提示本程序有新版
+- [ ] 安装版与便携版各跑一次：GUI 标题栏版本号等于 `version.txt`，且「检查更新」不再提示本程序有新版
 - [ ] 开着代理工具再下一次：`NO_PROXY` 里带 `[::1]` 这类 IPv6 字面量时，测速与下载不能报 `InvalidURL`

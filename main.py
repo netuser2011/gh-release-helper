@@ -7,8 +7,15 @@
     python main.py files           先搜索再选编号
 
 菜单：1 搜索仓库 / 2 查看收藏 / 3 添加收藏 / 4 检查更新 / 5 配置 Token / 0 退出。
-键位与全屏 TUI（tui.py 的 MENU）保持一致——用户在两种界面里按同一个数字，
-必须得到同一个功能。
+
+终端界面沿用 v1.2.0 的输入方式：只输入编号、不用鼠标点击。功能仍是当前全套
+（断点续传、并发分段、多线路测速、批量检查更新、程序自更新等）。
+
+分层约定（各界面代码各归其位，ghd.py 的 main 负责参数分派）：
+- main.py   本文件：终端文本菜单 + 共享业务流程（搜索/收藏/下载/更新）。
+- gui.py    桌面 GUI（PySide6）。
+- tui.py    终端全屏 TUI（Textual）。
+- cli.py    命令行查找仓库、打印/下载链接。
 """
 
 from __future__ import annotations
@@ -721,6 +728,9 @@ def main() -> int:
     )
     parser.add_argument("repo", nargs="?", help="owner/repo 或仓库名关键词，直接跳到对应流程")
     parser.add_argument("--token", default="", help="本次运行使用的 GitHub Token（不建议写在代码里）")
+    parser.add_argument("--gui", action="store_true", help="进入桌面 GUI 窗口（PySide6）")
+    parser.add_argument("--tui", action="store_true", help="进入终端全屏 TUI（Textual）")
+    parser.add_argument("--text", action="store_true", help="进入终端编号文本菜单（默认）")
     args = parser.parse_args()
 
     global token_source
@@ -729,6 +739,36 @@ def main() -> int:
     if args.repo:
         return run_cli_entry(args.repo, token)
 
+    # 界面分派：与 ghd 的用法保持一致——--gui 图形界面、--tui 全屏 TUI、
+    # 默认进编号文本菜单（v1.2.0 输入方式）；打包 exe 双击默认进 GUI。
+    frozen = getattr(sys, "frozen", False)
+    if args.gui:
+        mode = "gui"
+    elif args.tui:
+        mode = "tui"
+    elif frozen and not (args.text or os.environ.get("GHR_NO_TUI")):
+        mode = "gui"
+    else:
+        mode = "text"
+
+    # GUI / TUI 都在 Token 引导之前分流：窗口自己管 Token 配置。
+    if mode == "gui":
+        import gui
+        return gui.main(token, token_source)
+    if mode == "tui":
+        import tui
+
+        tui.main(token, token_source)
+        return 0
+
+    # 终端文本菜单：全功能，v1.2.0 的编号输入方式。
+    return run_menu(token, token_source)
+
+
+def run_menu(token: str, source: str) -> int:
+    """跑终端文本菜单主循环。ghd 默认入口与 python main.py 都走这里。"""
+    global token_source
+    token_source = source
     if not token:
         try:
             token = offer_token_setup()
@@ -740,13 +780,6 @@ def main() -> int:
     store = fav.load()
     if store.get("_recovered"):
         print(ui.c("  ⚠ 原 favorites.json 已损坏，已备份为 favorites.json.bak 并重建。", ui.YELLOW))
-
-    # 交互终端默认进入 Textual 全屏 TUI（方向键/鼠标，不再按编号）。
-    # 非 TTY（管道 / CI / 测试）与设了 GHR_NO_TUI 时走下方的传统菜单。
-    if ui.is_tty() and not os.environ.get("GHR_NO_TUI"):
-        import tui
-        tui.main(token, token_source)
-        return 0
 
     try:
         notice = ""
