@@ -1,9 +1,17 @@
 # -*- mode: python ; coding: utf-8 -*-
-# 打包产物：dist/GH Downloader/GH Downloader.exe + _internal/（含 version.txt）
-# 便携版 zip 与 setup.iss 的安装版都从这个目录出，路径一律相对 spec 所在目录。
+# 一个 spec 打两个界面版本，用环境变量 GHD_VARIANT 切换：
+#   GHD_VARIANT=gui （默认）→ 入口 main.py，frozen 默认进 GUI → dist/GH Downloader GUI/
+#   GHD_VARIANT=tui          → 入口 ghd.py，默认进终端编号菜单 → dist/GH Downloader TUI/
+# 便携版 zip 与 setup.iss 的安装版都从对应目录出，路径一律相对 spec 所在目录。
+import os
+
+_variant = os.environ.get('GHD_VARIANT', 'gui').lower()
+_is_tui = _variant == 'tui'
+_entry = 'ghd.py' if _is_tui else 'main.py'
+_appname = 'GH Downloader TUI' if _is_tui else 'GH Downloader GUI'
 
 a = Analysis(
-    ['main.py'],
+    [_entry],
     pathex=[],
     binaries=[],
     datas=[('version.txt', '.')],
@@ -22,7 +30,7 @@ exe = EXE(
     a.scripts,
     [],
     exclude_binaries=True,
-    name='GH Downloader',
+    name=_appname,
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,
@@ -46,5 +54,5 @@ coll = COLLECT(
     strip=False,
     upx=False,
     upx_exclude=[],
-    name='GH Downloader',
+    name=_appname,
 )

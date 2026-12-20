@@ -11,6 +11,8 @@
 - **`--f` / `--d` 直接查找与下载**：`ghd --f 关键词` 按名字查找仓库并按星标列出候选，`ghd --d user/repo` 直接进该仓库最新 Release 的下载流程；两者由 `cli.py` 的 `find()` / `download()` 实现。
 - **GUI 仓库地址框改为多行**：从单行 `QLineEdit` 换成可换行的 `QTextEdit`（约 4 行高），标签说的"每行一个"现在名副其实，可一次粘多个仓库批量扫描。
 - **三种界面各自独立**：`main.py`（终端文本菜单）、`tui.py`（终端全屏 TUI）、`gui.py`（桌面 GUI）、`cli.py`（查找/下载）分层，模块按需延迟导入，没装 PySide6 / textual 也不影响其他模式。
+- **GUI / TUI 双发行版**：发行包按默认入口拆成两套——GUI 版双击进图形界面、TUI 版双击进终端编号菜单，各有安装版与便携版；`GHDownloader.spec` 用 `GHD_VARIANT` 环境变量切换入口与产物名。
+- **winget 安装支持**：`pyproject.toml` 声明 `ghd` 控制台命令，配合 winget manifest 实现 `winget install GHDownloader` 一条命令安装后直接 `ghd <参数>`（manifest 审核通过后生效）。
 
 ### 变更
 
