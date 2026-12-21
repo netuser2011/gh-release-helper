@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>GH Downloader v2.0.0 — 编号菜单与桌面 GUI，一键下载 GitHub Release</title>
-<meta name="description" content="GitHub Release 下载助手：终端编号菜单、桌面 GUI 与全屏 TUI 三种界面，ghd 一条命令直达下载。按类型筛选、多线路测速、并发分段与断点续传，下载完自动运行安装包或解压。提供 Windows 安装版与便携版，MIT 开源。">
+<meta name="description" content="GitHub Release 下载助手：终端编号菜单、桌面 GUI 与全屏 TUI 三种界面，ghd 一条命令直达下载。按类型筛选、多线路测速、并发分段与断点续传，下载完自动运行安装包或解压。提供 GUI / TUI 双安装版与便携版，pipx 一条命令装好，MIT 开源。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Work+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -403,12 +403,12 @@
       </h1>
       <p class="hero-lead reveal" data-d="2">一个 GitHub 下载助手：<strong>终端编号菜单</strong>、桌面 GUI、全屏 TUI 三种界面随你选，<code>ghd</code> 一条命令直达下载。按类型筛选资产，多线路测速后并发下载，下完自动运行安装包或解压。</p>
       <div class="hero-btns reveal" data-d="3">
-        <a class="btn btn-cta btn-lg" href="https://github.com/netuser2011/gh-release-helper/releases/download/v2.0.0/GHDownloader-Windows-V2.0.0-Setup.exe" download><svg class="icon"><use href="#i-download"/></svg>下载 Windows 安装版<svg class="icon"><use href="#i-arrow"/></svg></a>
-        <a class="btn btn-ghost btn-lg" href="https://github.com/netuser2011/gh-release-helper" target="_blank" rel="noopener"><svg class="icon"><use href="#i-github"/></svg>在 GitHub 上查看</a>
+        <a class="btn btn-cta btn-lg" href="https://github.com/netuser2011/gh-release-helper/releases/download/v2.0.0/GHDownloader-GUI-V2.0.0-Setup.exe" download><svg class="icon"><use href="#i-download"/></svg>下载 GUI 安装版<svg class="icon"><use href="#i-arrow"/></svg></a>
+        <a class="btn btn-ghost btn-lg" href="https://github.com/netuser2011/gh-release-helper/releases/download/v2.0.0/GHDownloader-TUI-V2.0.0-Setup.exe" download><svg class="icon"><use href="#i-download"/></svg>下载 TUI 版</a>
       </div>
       <ul class="hero-meta reveal" data-d="3">
-        <li><svg class="icon"><use href="#i-check-circle"/></svg>Windows 安装版免 Python</li>
-        <li><svg class="icon"><use href="#i-check-circle"/></svg>ghd 命令，装一次到处直接敲</li>
+        <li><svg class="icon"><use href="#i-check-circle"/></svg>GUI / TUI 双安装版，免 Python</li>
+        <li><svg class="icon"><use href="#i-check-circle"/></svg>ghd 命令，pipx 装一次到处直接敲</li>
         <li><svg class="icon"><use href="#i-check-circle"/></svg>编号菜单 / GUI / 全屏 TUI 三选一</li>
         <li><svg class="icon"><use href="#i-check-circle"/></svg>并发分段 · 自动测速 · 断点续传</li>
       </ul>
@@ -599,7 +599,7 @@ export GHR_DOWNLOAD_DIR=~/Downloads
       <div class="usecase reveal"><span class="u-icon"><svg class="icon"><use href="#i-package"/></svg></span><h3>快速拿安装包</h3><p>装软件时只需记住项目名，搜索、筛选、下载一气呵成，不用打开网页翻 Release。</p></div>
       <div class="usecase reveal" data-d="1"><span class="u-icon"><svg class="icon"><use href="#i-bookmark"/></svg></span><h3>管理常用项目</h3><p>把天天要更新的工具存进收藏夹，下次打开直接调出资产清单，版本更新一眼看到。</p></div>
       <div class="usecase reveal" data-d="2"><span class="u-icon"><svg class="icon"><use href="#i-link"/></svg></span><h3>交给专业下载工具</h3><p>网络环境受限时用命令行只取链接，粘到 Aria2 或其他下载器里继续，灵活不受限。</p></div>
-      <div class="usecase reveal" data-d="3"><span class="u-icon"><svg class="icon"><use href="#i-users"/></svg></span><h3>分享给不懂命令行的人</h3><p>直接发 Windows 安装版，双击安装、桌面快捷方式，全程点按钮就行，对方不用装 Python。</p></div>
+      <div class="usecase reveal" data-d="3"><span class="u-icon"><svg class="icon"><use href="#i-users"/></svg></span><h3>分享给不懂命令行的人</h3><p>直接发 GUI 版安装程序，双击安装、桌面快捷方式，全程点按钮就行，对方不用装 Python。</p></div>
     </div>
   </div>
 </section>
@@ -615,25 +615,26 @@ export GHR_DOWNLOAD_DIR=~/Downloads
     <div class="qs-grid">
       <div class="qs-card recommend reveal">
         <span class="qs-tag"><svg class="icon icon-sm"><use href="#i-star"/></svg>新手推荐</span>
-        <h3>Windows 安装版</h3>
-        <p>双击安装，桌面与开始菜单自动建快捷方式，无需 Python。</p>
+        <h3>Windows 安装版（GUI / TUI）</h3>
+        <p>双击安装，桌面与开始菜单自动建快捷方式，无需 Python。按界面选一个版本。</p>
         <div class="qs-steps">
-          <div class="qs-step"><span class="n">1</span>下载 GHDownloader-Windows-V2.0.0-Setup.exe</div>
+          <div class="qs-step"><span class="n">1</span>下载 GUI 版（图形界面）或 TUI 版（编号菜单）</div>
           <div class="qs-step"><span class="n">2</span>双击运行安装向导，按提示完成</div>
-          <div class="qs-step"><span class="n">3</span>从桌面快捷方式进入图形界面</div>
+          <div class="qs-step"><span class="n">3</span>从桌面快捷方式进入你选的界面</div>
         </div>
-        <div class="qs-cmd"><span>GHDownloader-Windows-V2.0.0-Setup.exe</span><a class="copy-btn" href="https://github.com/netuser2011/gh-release-helper/releases/download/v2.0.0/GHDownloader-Windows-V2.0.0-Setup.exe" download aria-label="下载安装版"><svg class="icon"><use href="#i-download"/></svg></a></div>
+        <div class="qs-cmd"><span>GHDownloader-GUI-V2.0.0-Setup.exe</span><a class="copy-btn" href="https://github.com/netuser2011/gh-release-helper/releases/download/v2.0.0/GHDownloader-GUI-V2.0.0-Setup.exe" download aria-label="下载 GUI 安装版"><svg class="icon"><use href="#i-download"/></svg></a></div>
+        <div class="qs-cmd"><span>GHDownloader-TUI-V2.0.0-Setup.exe</span><a class="copy-btn" href="https://github.com/netuser2011/gh-release-helper/releases/download/v2.0.0/GHDownloader-TUI-V2.0.0-Setup.exe" download aria-label="下载 TUI 安装版"><svg class="icon"><use href="#i-download"/></svg></a></div>
       </div>
       <div class="qs-card reveal" data-d="1">
         <span class="qs-tag"><svg class="icon icon-sm"><use href="#i-terminal"/></svg>源码运行</span>
         <h3>从终端启动</h3>
-        <p>想要更多控制？克隆仓库后直接运行 Python 脚本。</p>
+        <p>想要 ghd 命令体验？用 pipx 装一次，任何目录直接敲。</p>
         <div class="qs-steps">
-          <div class="qs-step"><span class="n">1</span>克隆仓库并进入目录</div>
-          <div class="qs-step"><span class="n">2</span>pip 安装 requirements.txt 里的依赖</div>
+          <div class="qs-step"><span class="n">1</span>装 pipx 并运行 ensurepath（重开终端）</div>
+          <div class="qs-step"><span class="n">2</span>pipx install gh-release-helper</div>
           <div class="qs-step"><span class="n">3</span>ghd 直接加参数，或 python main.py 进菜单</div>
         </div>
-        <div class="qs-cmd"><span>pip install -r requirements.txt</span><button type="button" class="copy-btn" data-copy="pip install -r requirements.txt" aria-label="复制命令"><svg class="icon"><use href="#i-copy"/></svg></button></div>
+        <div class="qs-cmd"><span>python -m pipx ensurepath</span><button type="button" class="copy-btn" data-copy="python -m pipx ensurepath" aria-label="复制命令"><svg class="icon"><use href="#i-copy"/></svg></button></div>
         <div class="qs-cmd"><span>ghd --d microsoft/vscode</span><button type="button" class="copy-btn" data-copy="ghd --d microsoft/vscode" aria-label="复制命令"><svg class="icon"><use href="#i-copy"/></svg></button></div>
         <div class="qs-cmd"><span>python main.py</span><button type="button" class="copy-btn" data-copy="python main.py" aria-label="复制命令"><svg class="icon"><use href="#i-copy"/></svg></button></div>
       </div>
@@ -647,7 +648,7 @@ export GHR_DOWNLOAD_DIR=~/Downloads
     <h2 class="reveal">把时间花在创造上，<br>而不是找下载链接上。</h2>
     <p class="reveal" data-d="1">开源、免费、MIT 许可。欢迎 Star，也欢迎提交 Issue 和 PR 一起完善。</p>
     <div class="cta-btns reveal" data-d="2">
-      <a class="btn btn-white btn-lg" href="https://github.com/netuser2011/gh-release-helper/releases/download/v2.0.0/GHDownloader-Windows-V2.0.0-Setup.exe" download><svg class="icon"><use href="#i-download"/></svg>下载 v2.0.0 安装版</a>
+      <a class="btn btn-white btn-lg" href="https://github.com/netuser2011/gh-release-helper/releases/download/v2.0.0/GHDownloader-GUI-V2.0.0-Setup.exe" download><svg class="icon"><use href="#i-download"/></svg>下载 v2.0.0 GUI 安装版</a>
       <a class="btn btn-outline-light btn-lg" href="https://github.com/netuser2011/gh-release-helper" target="_blank" rel="noopener"><svg class="icon"><use href="#i-github"/></svg>访问 GitHub 仓库</a>
     </div>
   </div>

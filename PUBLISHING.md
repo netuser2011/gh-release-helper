@@ -144,15 +144,26 @@ git push -u origin main
 
 ## 第 7 步：打包 Windows 产物
 
-发布物只有两个，都由同一份 `GHDownloader.spec` 产出。路径全部相对仓库根目录，换机器不用改任何文件：
+v2.0.0 起发布 **GUI / TUI 两个版本**，共四个资产，由同一份 `GHDownloader.spec` 用环境变量切换产出。路径全部相对仓库根目录，换机器不用改任何文件：
 
 ```powershell
 python -m pip install pyinstaller
-python -m PyInstaller --clean --noconfirm GHDownloader.spec   # → dist\GH Downloader\
 
-Compress-Archive -Path "dist\GH Downloader\*" `
-  -DestinationPath "Output\GHDownloader-Windows-V2.0.0.zip"   # 便携版
-iscc setup.iss                                                # 安装版 → Output\...-Setup.exe
+# GUI 版（入口 main.py，双击进图形界面）
+$env:GHD_VARIANT='gui'
+python -m PyInstaller --clean --noconfirm GHDownloader.spec   # → dist\GH Downloader GUI\
+Compress-Archive -Path "dist\GH Downloader GUI\*" `
+  -DestinationPath "Output\GHDownloader-GUI-Windows-V2.0.0.zip"
+iscc setup-gui.iss        # → Output\GHDownloader-GUI-V2.0.0-Setup.exe
+
+# TUI 版（入口 ghd.py，双击进编号菜单）
+$env:GHD_VARIANT='tui'
+python -m PyInstaller --clean --noconfirm GHDownloader.spec   # → dist\GH Downloader TUI\
+Compress-Archive -Path "dist\GH Downloader TUI\*" `
+  -DestinationPath "Output\GHDownloader-TUI-Windows-V2.0.0.zip"
+iscc setup-tui.iss        # → Output\GHDownloader-TUI-V2.0.0-Setup.exe
+
+Remove-Item Env:\GHD_VARIANT
 ```
 
 四处版本号必须同时对得上，漏改任何一处就会给出 404 的下载链接或"永远有更新"：
@@ -160,16 +171,15 @@ iscc setup.iss                                                # 安装版 → Ou
 | 位置 | 写法 |
 | --- | --- |
 | `version.txt` | 唯一真相源（`V2.0.0`）；源码里不写死版本号 |
-| `setup.iss` | `AppVersion=1.3.1` + `OutputBaseFilename=GHDownloader-Windows-V2.0.0-Setup` |
-| README / RELEASE_NOTES 的直链 | `.../releases/download/v2.0.0/GHDownloader-Windows-V2.0.0-Setup.exe` |
+| `setup-gui.iss` / `setup-tui.iss` | `AppVersion=2.0.0` + `OutputBaseFilename=GHDownloader-{GUI,TUI}-V2.0.0-Setup` |
+| README / RELEASE_NOTES 的直链 | `.../releases/download/v2.0.0/GHDownloader-{GUI,TUI}-V2.0.0-Setup.exe` |
 | `docs/index.html` 的按钮链接 | 同上，便携版一起改 |
 
 打完先验三件事，不用联网：
 
-- `dist\GH Downloader\_internal\version.txt` 存在且是新版本号。缺了它，程序会认自己是
-  `V0.0.0`（`version.py` 的回退值），检查更新永远提示有新版。
-- 双击 `dist\GH Downloader\GH Downloader.exe` 能进桌面 GUI，标题栏版本号正确。
-- 便携版解压后 `GH Downloader.exe` 与 `_internal\` 必须留在同一目录，别单独搬 exe。
+- `dist\GH Downloader GUI\_internal\version.txt` 与 `dist\GH Downloader TUI\_internal\version.txt` 都存在且是新版本号。缺了它，程序会认自己是 `V0.0.0`，检查更新永远提示有新版。
+- 双击 `GH Downloader GUI.exe` 能进图形界面、双击 `GH Downloader TUI.exe` 能进编号菜单。
+- 便携版解压后 exe 与 `_internal\` 必须留在同一目录，别单独搬 exe。
 
 ## 第 8 步：打 tag，发 Release
 
@@ -182,8 +192,9 @@ git push origin v2.0.0
 
 - **Release title**：`v2.0.0 ghd 命令入口 · 界面分层 · 终端默认编号菜单`
 - **Describe what this release does** 直接粘 `RELEASE_NOTES.md` 的正文，别只写一句"see changelog"
-- **上传两个二进制资产**（第 7 步的产物，名字必须和 README/官网的直链一字不差）：
-  `GHDownloader-Windows-V2.0.0-Setup.exe`、`GHDownloader-Windows-V2.0.0.zip`
+- **上传四个二进制资产**（第 7 步的产物，名字必须和 README/官网的直链一字不差）：
+  `GHDownloader-GUI-V2.0.0-Setup.exe`、`GHDownloader-GUI-Windows-V2.0.0.zip`、
+  `GHDownloader-TUI-V2.0.0-Setup.exe`、`GHDownloader-TUI-Windows-V2.0.0.zip`
 - 源码包交给 GitHub 自带的 `Source code (zip/tar.gz)`，不用自己 `git archive` 再传一份
 
 ## 第 9 步：让别人找到它
@@ -200,14 +211,14 @@ README 第一屏已经写清了「不知道作者也能找」这个卖点，可�
 ## 发布后自检清单
 
 - [ ] 用一台干净机器（或新建虚拟环境）跑：`git clone` → `pip install -r requirements.txt` → `python main.py`
-- [ ] `双击 Run.bat` 能进菜单：它会自己找 Python（`py -3` → `python`），缺 `requests` 时自动
-      按 `requirements.txt` 装一次；故意把 `GITHUB_TOKEN` 设成错的，报错要停在窗口里等你按键
-- [ ] `Run.bat` 仍然是纯 ASCII：`grep -nP '[^\x00-\x7F]' Run.bat` 无输出，`file Run.bat` 里带 CRLF。
-      这个文件一旦写进中文，cmd.exe 会按字节错位重读、把半句话当命令执行，别改
+- [ ] `双击 StartTUI.bat` 能进菜单：它会自己找 Python，缺 `requests` 时自动按 `requirements.txt`
+      装一次；故意把 `GITHUB_TOKEN` 设成错的，报错要停在窗口里等你按键。`StartGUI.bat` 能进图形界面
+- [ ] `StartTUI.bat` / `StartGUI.bat` 仍然是纯 ASCII：`grep -nP '[^\x00-\x7F]' StartTUI.bat` 无输出。
+      这类启动脚本一旦写进中文，cmd.exe 会按字节错位重读、把半句话当命令执行，别改
 - [ ] 匿名状态下（删掉 `.github_token`）连搜 15 次，看限流提示是否明确
 - [ ] Actions 全绿；徽章能显示
 - [ ] 新 issue 页面能看到「问题反馈 / 功能建议」两个模板
 - [ ] `git log --all -p -S "ghp_"` 无输出（确认历史里没有 Token）
-- [ ] Release 页面两个资产名与 README / RELEASE_NOTES / 官网的直链逐字一致，点开不是 404
+- [ ] Release 页面四个资产名与 README / RELEASE_NOTES / 官网的直链逐字一致，点开不是 404
 - [ ] 安装版与便携版各跑一次：GUI 标题栏版本号等于 `version.txt`，且「检查更新」不再提示本程序有新版
 - [ ] 开着代理工具再下一次：`NO_PROXY` 里带 `[::1]` 这类 IPv6 字面量时，测速与下载不能报 `InvalidURL`

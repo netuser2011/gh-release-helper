@@ -54,5 +54,5 @@ Security → Advanced Security 里开启）。
 ## 已知不构成漏洞的行为
 
 - 用 `os.system("")` 只是为了让 Windows 控制台启用 ANSI 转义序列，不执行任何用户输入。
-- `Run.bat` 会 `chcp 65001` 改代码页，只影响当前那个命令行窗口。
+- `StartTUI.bat` / `StartGUI.bat` 会 `chcp 65001` 改代码页，只影响当前那个命令行窗口。
 - 「唤起浏览器」就是把链接交给系统默认浏览器，不注入脚本、不静默下载。

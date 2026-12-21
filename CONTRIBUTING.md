@@ -22,7 +22,7 @@ python main.py                              # 进入交互菜单
 ## 跑测试
 
 ```bash
-python -m unittest discover -s tests          # 全量，272 个用例
+python -m unittest discover -s tests          # 全量，284 个用例
 python -m unittest tests.test_ui -v           # 只跑一个文件
 python -m unittest tests.test_core.DownloadTest.test_bytes_land_in_one_file
 ```
@@ -48,7 +48,7 @@ python -m unittest tests.test_core.DownloadTest.test_bytes_land_in_one_file
 - 不要在源码里放 Token、仓库名、作者名、文件类型。这些都只能来自命令行参数、环境变量、
   本地文件或终端输入。
 - 表格与截断走 `ui.pad` / `ui.truncate`，它们按显示宽度算，中英文混排才不会错位。
-- **`Run.bat` 只用 ASCII、行尾 CRLF、判断错误码写 `if errorlevel N`**。两条都是踩出来的：
+- **`StartTUI.bat` / `StartGUI.bat` 只用 ASCII、行尾 CRLF、判断错误码写 `if errorlevel N`**。两条都是踩出来的：
   `chcp 65001` 之后 cmd.exe 按字节偏移重读批处理，一行里只要出现中文，就可能从中间断开，
   后半截被当命令执行；`%errorlevel%` 写在 `(...)` 块里会在解析阶段就展开成旧值，
   运行时判断等于没做。中文提示一律由 Python 打印，`.editorconfig` 已经把这个文件的
@@ -76,7 +76,7 @@ python -m py_compile main.py cli.py tui.py flow_common.py self_update.py post_do
 python -m unittest discover -s tests
 ```
 
-在中文 Windows 控制台（默认 GBK）里手动跑一遍 `Run.bat`，确认：
+在中文 Windows 控制台（默认 GBK）里手动跑一遍 `StartTUI.bat`，确认：
 
 1. 界面不闪退，emoji 正常；
 2. 故意输错仓库名，报错停在屏幕上而不是被下一次清屏刷掉；

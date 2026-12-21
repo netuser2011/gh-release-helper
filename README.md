@@ -54,26 +54,28 @@ GitHub Release 交互式下载助手  ·  搜索 · 收藏 · 一键下载
 
 ## 安装
 
-### 方式一：安装版（推荐，Windows）
+### 方式一：安装版 / 便携版（推荐，Windows）
 
-无需安装 Python，下载后双击运行安装向导即可。
+无需安装 Python，下载后双击运行安装向导即可。v2.0.0 起按界面拆成 **GUI / TUI 两个版本**，功能一致，只是默认入口不同：
 
-| 文件 | 说明 |
-| --- | --- |
-| [GHDownloader-Windows-V2.0.0-Setup.exe](https://github.com/netuser2011/gh-release-helper/releases/download/v2.0.0/GHDownloader-Windows-V2.0.0-Setup.exe) | 安装版，自动创建桌面/开始菜单快捷方式，支持从「已安装的应用」卸载 |
-| [GHDownloader-Windows-V2.0.0.zip](https://github.com/netuser2011/gh-release-helper/releases/download/v2.0.0/GHDownloader-Windows-V2.0.0.zip) | 便携版，解压后直接运行 `GH Downloader.exe`，无需安装 |
+| 版本 | 安装版 | 便携版 | 适合谁 |
+| --- | --- | --- | --- |
+| **GUI 版** | [GHDownloader-GUI-V2.0.0-Setup.exe](https://github.com/netuser2011/gh-release-helper/releases/download/v2.0.0/GHDownloader-GUI-V2.0.0-Setup.exe) | [GHDownloader-GUI-Windows-V2.0.0.zip](https://github.com/netuser2011/gh-release-helper/releases/download/v2.0.0/GHDownloader-GUI-Windows-V2.0.0.zip) | 双击进图形界面，鼠标点选 |
+| **TUI 版** | [GHDownloader-TUI-V2.0.0-Setup.exe](https://github.com/netuser2011/gh-release-helper/releases/download/v2.0.0/GHDownloader-TUI-V2.0.0-Setup.exe) | [GHDownloader-TUI-Windows-V2.0.0.zip](https://github.com/netuser2011/gh-release-helper/releases/download/v2.0.0/GHDownloader-TUI-Windows-V2.0.0.zip) | 双击进终端编号菜单，键盘输 1/2/3 |
+
+安装版自动创建桌面/开始菜单快捷方式，支持从「已安装的应用」卸载；便携版解压即用，删除目录即卸载。
 
 命令行下载：
 
 ```bash
-# 安装版
-wget "https://github.com/netuser2011/gh-release-helper/releases/download/v2.0.0/GHDownloader-Windows-V2.0.0-Setup.exe"
+# GUI 版安装程序
+wget "https://github.com/netuser2011/gh-release-helper/releases/download/v2.0.0/GHDownloader-GUI-V2.0.0-Setup.exe"
 
-# 便携版
-wget -O ghdownloader.zip "https://github.com/netuser2011/gh-release-helper/releases/download/v2.0.0/GHDownloader-Windows-V2.0.0.zip"
+# TUI 版安装程序
+wget "https://github.com/netuser2011/gh-release-helper/releases/download/v2.0.0/GHDownloader-TUI-V2.0.0-Setup.exe"
 ```
 
-> 便携版解压后，`GH Downloader.exe` 与 `_internal/` 文件夹需保持在同一目录，不要单独移动 exe。
+> 便携版解压后，`GH Downloader GUI.exe` / `GH Downloader TUI.exe` 与 `_internal/` 文件夹需保持在同一目录，不要单独移动 exe。
 
 ### 方式二：从源码运行（开发者 / 非 Windows）
 
@@ -89,7 +91,7 @@ pip install -r requirements.txt
 
 ### 安装版 / 便携版
 
-双击 `GH Downloader.exe`（或快捷方式）即可进入**现代化图形界面**（PySide6），无需安装 Python。窗口顶部四个标签：
+双击 `GH Downloader GUI.exe`（或快捷方式）即可进入**现代化图形界面**（PySide6），无需安装 Python；装的是 TUI 版则进终端编号菜单。GUI 窗口顶部四个标签：
 
 - **精确下载**：填 `owner/repo`（每行一个，支持多个），扫描后列出该仓库所有 Release 资产，多仓库用下拉框切换。
 - **模糊搜索**：只知道仓库名也能搜，按星标排序列出所有候选（作者+仓库名），每行右侧爱心可收藏/取消，双击查看文件列表。
@@ -100,21 +102,12 @@ pip install -r requirements.txt
 
 ### 从源码运行
 
-不想碰命令行的话，直接双击 `Run.bat` 即可进入菜单。它会先找到本机 Python（优先 `py -3`，其次 `python`），
-发现缺 `requests` 时按 `requirements.txt` 自动装一次，之后任何报错都留在窗口里等你按键。
+不想碰命令行的话，直接双击 `StartTUI.bat`（终端编号菜单）或 `StartGUI.bat`（图形界面）即可。
+它们会先找到本机 Python，发现缺依赖时按 `requirements.txt` 自动装一次，之后任何报错都留在窗口里等你按键。
 
 ### 用 `ghd` 命令（推荐，像 nmap 一样直接加参数）
 
-不用每次敲 `python main.py`。项目自带 `ghd.cmd` 启动器，把项目目录加入 PATH 一次，
-以后在任何目录都能直接 `ghd <参数>`：
-
-```powershell
-# 一次性：把项目目录加到"当前用户"的 PATH（重开终端生效）
-$dir = "C:\Users\彭澎\Desktop\gh-release-helper"
-setx PATH "$env:PATH;$dir"
-```
-
-加好后：
+不用每次敲 `python main.py`。装一次后，任何目录直接 `ghd <参数>`：
 
 ```bash
 ghd                          # 默认：终端文本菜单（v1.2.0 编号输入方式）
@@ -125,9 +118,33 @@ ghd --d user/repo            # 下载该仓库最新 Release 资产
 ghd --help                   # 查看全部参数
 ```
 
+**推荐用 pipx 安装**（隔离环境，自动注册 `ghd` 命令，不污染系统 Python）：
+
+```bash
+python -m pip install --user pipx
+python -m pipx ensurepath          # 重开终端生效
+pipx install gh-release-helper    # 发布到 PyPI 后；当前可从本地装：见下
+```
+
+PyPI 上架前，可从本地目录安装（换成你自己的路径）：
+
+```bash
+pipx install C:\path\to\gh-release-helper
+```
+
+想在 `ghd` 里开图形界面 / 全屏 TUI，按需补依赖：
+
+```bash
+pipx inject gh-release-helper PySide6   # --gui
+pipx inject gh-release-helper textual   # --tui
+```
+
+**源码目录直接用**：项目自带 `ghd.cmd` 启动器，把项目目录加入 PATH 即可任意目录 `ghd <参数>`；或 `pip install -e .` 由 `pyproject.toml` 注册全局 `ghd` 命令。
+
 所有参数分派都集中在 `ghd.py` 的 `main()` 里，各界面代码各归其位：
 `main.py`（文本菜单）、`tui.py`（全屏 TUI）、`gui.py`（图形界面）、`cli.py`（查找/下载）。
-如果装好了 pip，也可以走标准方式 `pip install -e .`，由 `pyproject.toml` 注册全局 `ghd` 命令。
+
+> 说明：winget 包（`netuser2011.GHDownloader`）已提交 PR 但审核未通过，暂不可用；等审核通过后就能 `winget install netuser2011.GHDownloader` 一条命令安装。
 
 ### 进入交互界面（终端菜单 / GUI 两套）
 
@@ -277,8 +294,9 @@ gh-release-helper/
 ├── ui.py             # rich 表格/横幅/进度条、ANSI 颜色、UTF-8 输出、崩溃日志
 ├── version.py        # 版本号读取与比较
 ├── bootstrap.py      # 启动前置检查：Python ≥ 3.10、终端依赖（requests/httpx/truststore）、系统证书
-├── Run.bat           # 双击启动：探测 Python、缺依赖自动装、出错停窗（纯 ASCII）
-├── GHDownloader.spec # PyInstaller 打包配置（onedir，产物 dist/GH Downloader/）
+├── StartTUI.bat      # 双击启动终端编号菜单：探测 Python、缺依赖自动装、出错停窗
+├── StartGUI.bat      # 双击启动图形界面（PySide6）
+├── GHDownloader.spec # PyInstaller 打包配置：GHD_VARIANT=gui/tui 切换，产出 dist/GH Downloader GUI|TUI/
 ├── setup.iss         # Inno Setup 脚本，产出 Windows 安装版
 ├── icon.ico          # 应用图标（打包与安装向导共用）
 ├── requirements.txt
@@ -363,7 +381,7 @@ Windows 7/8 的旧控制台不支持 ANSI。Windows 10 1511+ 会自动启用虚�
 这是 v2.0.0 修掉的坑：代理工具会把 `[::1]`、`::1` 这类 IPv6 字面量写进 `NO_PROXY`，httpx 0.28 拿它当 URL 解析就直接抛异常，导致测速和下载全线失败。现在程序构造下载客户端时会临时忽略这些无法解析的条目，构造完立刻还原环境变量。升级到 v2.0.0 即可，不需要你改系统代理设置。
 
 **Q：程序显示自己是 `V0.0.0`，或永远提示有更新？**
-版本号来自程序目录里的 `version.txt`（唯一真相源，源码里不写死）。这个文件丢了或内容没有数字，就会回退成 `V0.0.0`——任何真实 Release 都比它新，于是每次都提示更新。便携版请确认 `GH Downloader.exe` 和 `_internal/` 留在同一目录；`_internal\version.txt` 里应该是当前版本号。
+版本号来自程序目录里的 `version.txt`（唯一真相源，源码里不写死）。这个文件丢了或内容没有数字，就会回退成 `V0.0.0`——任何真实 Release 都比它新，于是每次都提示更新。便携版请确认 `GH Downloader GUI.exe` / `GH Downloader TUI.exe` 和 `_internal/` 留在同一目录；`_internal\version.txt` 里应该是当前版本号。
 
 **Q：更新说明怎么看？**
 进入仓库页后点「查看更新说明」即可全屏查看该仓库最新 Release 的更新说明：Markdown 排版，↑/↓ 滚动，ESC 返回，不跳浏览器。菜单选「检查更新」则可批量检查所有收藏仓库的版本变化。
@@ -371,7 +389,7 @@ Windows 7/8 的旧控制台不支持 ANSI。Windows 10 1511+ 会自动启用虚�
 **Q：双击 `main.py` 就闪退，什么报错都看不到？**
 先别双击 `.py`：文件关联可能被 IDE 接管（我机器上就指向了 PyCharm），而且窗口关闭时错误信息会一起消失。三种正确打开方式：
 
-1. **双击 `Run.bat`**（推荐新手）——它会把控制台切到 UTF-8、切到脚本所在目录，自己找一个能用的 Python（`py -3` 优先，其次 `python`），`requests` 没装时按 `requirements.txt` 补装一次，再运行 `main.py`；结束时报错信息留在窗口里等你按键。
+1. **双击 `StartTUI.bat`**（推荐新手）——它会把控制台切到 UTF-8、切到脚本所在目录，自己找一个能用的 Python，`requests` 没装时按 `requirements.txt` 补装一次，再运行 `main.py`；结束时报错信息留在窗口里等你按键。想开图形界面就双击 `StartGUI.bat`。
 2. **在终端里运行**，输出不会消失：
    ```
    cd /d 你的路径\gh-release-helper
@@ -381,15 +399,15 @@ Windows 7/8 的旧控制台不支持 ANSI。Windows 10 1511+ 会自动启用虚�
 
 顺带说明：程序启动时会把标准输出强制成 UTF-8。中文 Windows 控制台默认是 GBK（cp936），旧版本在打印 emoji 时会抛 `UnicodeEncodeError` 直接闪退——现在既不会崩，也不会再吞掉字符。
 
-**Q：`Run.bat` 里的提示为什么是英文？**
-因为它在 `chcp 65001` 之后被执行，而 cmd.exe 是按字节偏移重读批处理的：一行里只要出现中文，行就可能从中间被切开，后半截会被当成命令执行（本机实测过：`'往' is not recognized as an internal or external command`）。所以这个文件刻意只写 ASCII，中文提示全部交给 Python 打印。改它之前先看 `CONTRIBUTING.md`。
+**Q：`StartTUI.bat` / `StartGUI.bat` 里的提示为什么是英文？**
+因为它们在 `chcp 65001` 之后被执行，而 cmd.exe 是按字节偏移重读批处理的：一行里只要出现中文，行就可能从中间被切开，后半截会被当成命令执行（本机实测过：`'往' is not recognized as an internal or external command`）。所以这类启动脚本刻意只写 ASCII，中文提示全部交给 Python 打印。改它们之前先看 `CONTRIBUTING.md`。
 
 **Q：报错信息会不会一闪而过？**
 不会，三层都做了处理：
 
 | 场景 | 现在的行为 |
 | --- | --- |
-| 启动就跑不起来（Python 太老、`requests` 没装） | `bootstrap.py` 打印中文说明 + 写 `crash.log` + 等按回车；`Run.bat` 还有一道 `pause` |
+| 启动就跑不起来（Python 太老、`requests` 没装） | `bootstrap.py` 打印中文说明 + 写 `crash.log` + 等按回车；`StartTUI.bat` / `StartGUI.bat` 还有一道 `pause` |
 | 菜单里操作失败（仓库不存在、限流、SSL、下载中断） | 错误作为提示条显示在菜单顶部，**重画菜单后依然在**，直到你做下一个动作才消失；不会为它多按一次回车 |
 | 没预料到的崩溃 | 完整 traceback 打印 + 追加进 `crash.log` + 等按回车才退出 |
 
@@ -404,7 +422,7 @@ Windows 7/8 的旧控制台不支持 ANSI。Windows 10 1511+ 会自动启用虚�
 - **有些项目不在 Release 里放包**：例如 VS Code 只打 tag，安装包挂在自己官网，资产列表就是空的——程序此时给跳转链接，不会假装下载成功。
 - **完整性只按字节数核对**：分段下载收尾会校验总字节数、续传会核对 ETag / Last-Modified，但不校验 SHA-256，也不做代码签名验证。对来源敏感的文件，请自己核对官方校验值。
 - **走镜像 = 文件经过第三方服务器**：镜像线路的可用性由公共代理决定，理论上可被替换。默认走直连，镜像白名单固定 6 个，终端不接受临时输入的镜像地址。
-- **从安装目录运行时不能自我覆盖**：`GH Downloader.exe` 正在跑，新版本安装包无法覆盖它。程序会先把新版本号写回 `version.txt`，再让你关闭后手动完成安装。
+- **从安装目录运行时不能自我覆盖**：`GH Downloader GUI.exe` / `GH Downloader TUI.exe` 正在跑，新版本安装包无法覆盖它。程序会先把新版本号写回 `version.txt`，再让你关闭后手动完成安装。
 - **限流是真会撞的**：匿名 60 次/小时，一次批量检查收藏就要打好几个请求。超过 40 个收藏会直接拒绝，30 个以上会先问你一句——这不是 bug，是防止你的配额被一次操作清空。
 
 ## License

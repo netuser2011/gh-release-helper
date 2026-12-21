@@ -43,12 +43,14 @@ wget "https://github.com/netuser2011/gh-release-helper/releases/download/v2.0.0/
 
 ---
 
-## 命令行安装 `ghd`（winget）
+## 命令行安装 `ghd`（pipx）
 
-想要像 `apt install` 那样一条命令装好，再直接 `ghd <参数>`？Windows 上用官方包管理器 **winget**：
+想要像 `apt install` 那样一条命令装好，再直接 `ghd <参数>`？用 **pipx** 最省事——它给命令行工具建隔离环境，自动把 `ghd` 注册到 PATH，不污染系统 Python：
 
 ```powershell
-winget install GHDownloader
+python -m pip install --user pipx
+python -m pipx ensurepath          # 重开终端生效
+pipx install gh-release-helper    # 上架 PyPI 后可用
 ```
 
 装好后新开一个终端，任意目录直接：
@@ -60,7 +62,9 @@ ghd --d user/repo        # 下载该仓库最新 Release 资产
 ghd --help               # 查看全部参数
 ```
 
-> **说明**：winget 包需向微软 `winget-pkgs` 仓库提交 manifest 并通过审核，通常要几个工作日。审核通过前，可先用上面的安装版/便携版；或用 `pip install -e .` 从源码注册本地 `ghd` 命令。想在源码目录直接用，把项目目录加入 PATH 即可用自带的 `ghd.cmd`。
+需要图形界面 / 全屏 TUI 时补依赖：`pipx inject gh-release-helper PySide6`（GUI）、`pipx inject gh-release-helper textual`（全屏 TUI）。
+
+> **说明**：包上架 PyPI 前，`pipx install gh-release-helper` 还搜不到；可临时从本地目录装 `pipx install C:\path\to\gh-release-helper`。winget 包（PR #512361）已提交但验证未通过，暂不可用；上面两种安装包/便携版不受影响。
 
 ---
 
@@ -81,7 +85,7 @@ ghd --help               # 查看全部参数
 
 ### 文档
 
-- 全部 MD 与官网按当前代码重写：新增 `ghd` 用法与 PATH 配置、界面分层说明、winget 安装方式。
+- 全部 MD 与官网按当前代码重写：新增 `ghd` 用法与 pipx 安装、界面分层说明、GUI/TUI 双发行版说明。
 
 ---
 
