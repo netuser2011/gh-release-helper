@@ -3,6 +3,35 @@
 The format is based on [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/), and this project adheres to
 [Semantic Versioning](https://semver.org/lang/zh-CN/).
 
+## [2.1.0] - 2026-12-26
+
+### Added
+
+- **GUI self-update (highlight)**: A new "Program Version / Update" section at the top of Settings shows the current version and a "Check for Updates" button. Clicking it checks the latest Release in a background thread; when a newer version exists, a dialog displays "New version found: old → new" with release notes and offers "Download Now / Download Later". After downloading it asks whether to run the installer, and if running from the install directory advises closing the program to complete the upgrade. The GUI edition only ever picks a GUI installer and never falls back to the TUI build (if no GUI package exists in the new release, it reports an error instead).
+- **TUI features brought back to GUI (highlight)**:
+  - **Favorites "One-Click Update"**: A button at the bottom-right of the Favorites tab checks the latest Release of every favorite repository in turn, shows live progress in the status bar, then presents a summary of "last tag → latest tag · status" and writes back `last_tag` and the asset cache. Reuses the exact `flow_common` rate-limit protection from the terminal/TUI (40-item cap without a token, confirmation above 30, quota precheck, 0.5 s interval, stop on 403/429).
+  - **Three download methods**: The download bar dropdown offers "Download locally / Open in browser / Copy link only", matching the terminal version.
+  - **Post-download handling**: exe/msi installers ask whether to launch; zip archives are extracted automatically and ask whether to delete the archive (reusing `post_download`).
+  - **Release notes / Release page**: Two buttons on the download bar load the Release body in a dialog in the background, or open the Release page in the browser.
+  - **Type filtering**: A platform and extension filter bar above the asset list lists each type with its file count, ordered by `TYPE_ORDER`.
+- **SHA-256 verification**: After download, automatically finds the hash in the Release body or in `SHA256SUMS` / `checksums.txt` / `*.sha256` assets and verifies the file. When no hash is found, a dialog lets the user paste an official hash or skip. On mismatch it shows expected vs. actual hashes and asks whether to delete the file, and never auto-launches or extracts it. A Settings toggle disables all checks and prompts.
+- **Path variable expansion**: The download directory accepts `%APPDATA%` / `%USERPROFILE%` / `~` alongside a "Browse..." button that opens the system folder picker; terminal and GUI share `downloader.expand_path()`.
+
+### Changed
+
+- **Version bump**: `version.txt` is now `V2.1.0`; `setup-gui.iss`, `setup-tui.iss`, and `pyproject.toml` updated in sync.
+- **Status bar version display**: Removed the redundant `v` prefix so `vV2.0.0` no longer appears.
+- **Hidden rows excluded from download**: `AssetTable.selected()` skips rows hidden by filters, preventing accidental downloads.
+
+### Fixed
+
+- `set_default_download_dir()` no longer treats `%APPDATA%` as a relative path appended to the current directory.
+- Added `checksum` to `py-modules` in `pyproject.toml` so pipx installs include it.
+
+### Documentation
+
+- Bilingual README / CHANGELOG / RELEASE_NOTES / CONTRIBUTING / PUBLISHING / SECURITY and the website updated for 2.1.0; 310 offline test cases (including checksum, GUI updates, and filtering).
+
 ## [2.0.0] - 2026-12-20
 
 ### Added

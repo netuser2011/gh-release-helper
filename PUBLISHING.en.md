@@ -126,7 +126,7 @@ Everything must be green. The second has a specific check: with `PYTHONUTF8` / `
 
 ## Step 7: Package the Windows artifacts
 
-From v2.0.0 there are **two editions, GUI / TUI**, four assets total, produced by the same `GHDownloader.spec` switched via environment variable. All paths are relative to the repo root; no machine-specific edits needed:
+From v2.1.0 there are **two editions, GUI / TUI**, four assets total, produced by the same `GHDownloader.spec` switched via environment variable. All paths are relative to the repo root; no machine-specific edits needed:
 
 ```powershell
 python -m pip install pyinstaller
@@ -135,15 +135,15 @@ python -m pip install pyinstaller
 $env:GHD_VARIANT='gui'
 python -m PyInstaller --clean --noconfirm GHDownloader.spec   # → dist\GH Downloader GUI\
 Compress-Archive -Path "dist\GH Downloader GUI\*" `
-  -DestinationPath "Output\GHDownloader-GUI-Windows-V2.0.0.zip"
-iscc setup-gui.iss        # → Output\GHDownloader-GUI-V2.0.0-Setup.exe
+  -DestinationPath "Output\GHDownloader-GUI-Windows-V2.1.0.zip"
+iscc setup-gui.iss        # → Output\GHDownloader-GUI-V2.1.0-Setup.exe
 
 # TUI edition (entry ghd.py, double-click opens the numbered menu)
 $env:GHD_VARIANT='tui'
 python -m PyInstaller --clean --noconfirm GHDownloader.spec   # → dist\GH Downloader TUI\
 Compress-Archive -Path "dist\GH Downloader TUI\*" `
-  -DestinationPath "Output\GHDownloader-TUI-Windows-V2.0.0.zip"
-iscc setup-tui.iss        # → Output\GHDownloader-TUI-V2.0.0-Setup.exe
+  -DestinationPath "Output\GHDownloader-TUI-Windows-V2.1.0.zip"
+iscc setup-tui.iss        # → Output\GHDownloader-TUI-V2.1.0-Setup.exe
 
 Remove-Item Env:\GHD_VARIANT
 ```
@@ -152,9 +152,9 @@ Four version numbers must match; missing any one yields 404 download links or "t
 
 | Location | Value |
 | --- | --- |
-| `version.txt` | single source of truth (`V2.0.0`); no hardcoded version in source |
-| `setup-gui.iss` / `setup-tui.iss` | `AppVersion=2.0.0` + `OutputBaseFilename=GHDownloader-{GUI,TUI}-V2.0.0-Setup` |
-| README / RELEASE_NOTES links | `.../releases/download/v2.0.0/GHDownloader-{GUI,TUI}-V2.0.0-Setup.exe` |
+| `version.txt` | single source of truth (`V2.1.0`); no hardcoded version in source |
+| `setup-gui.iss` / `setup-tui.iss` | `AppVersion=2.1.0` + `OutputBaseFilename=GHDownloader-{GUI,TUI}-V2.1.0-Setup` |
+| README / RELEASE_NOTES links | `.../releases/download/v2.1.0/GHDownloader-{GUI,TUI}-V2.1.0-Setup.exe` |
 | `docs/index.html` button links | same, update portable zips too |
 
 After building, verify three things offline:
@@ -166,17 +166,17 @@ After building, verify three things offline:
 ## Step 8: Tag and publish a Release
 
 ```bash
-git tag -a v2.0.0 -m "v2.0.0: ghd command / UI layering / terminal numbered menu by default"
-git push origin v2.0.0
+git tag -a v2.1.0 -m "v2.1.0: ghd command / UI layering / terminal numbered menu by default"
+git push origin v2.1.0
 ```
 
-Web → Releases → Draft new release → pick `v2.0.0`:
+Web → Releases → Draft new release → pick `v2.1.0`:
 
-- **Release title**: `v2.0.0 ghd command · UI layering · terminal numbered menu`
+- **Release title**: `v2.1.0 ghd command · UI layering · terminal numbered menu`
 - **Describe what this release does**: paste the body of `RELEASE_NOTES.md`, not just "see changelog"
 - **Upload four binary assets** (Step 7 output; names must match README/site links character for character):
-  `GHDownloader-GUI-V2.0.0-Setup.exe`, `GHDownloader-GUI-Windows-V2.0.0.zip`,
-  `GHDownloader-TUI-V2.0.0-Setup.exe`, `GHDownloader-TUI-Windows-V2.0.0.zip`
+  `GHDownloader-GUI-V2.1.0-Setup.exe`, `GHDownloader-GUI-Windows-V2.1.0.zip`,
+  `GHDownloader-TUI-V2.1.0-Setup.exe`, `GHDownloader-TUI-Windows-V2.1.0.zip`
 - Leave source archives to GitHub's built-in `Source code (zip/tar.gz)`; no need to upload your own `git archive`
 
 ## Step 9: Help people find it

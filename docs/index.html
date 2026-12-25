@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>GH Downloader v2.0.0 — 编号菜单与桌面 GUI，一键下载 GitHub Release</title>
-<meta name="description" content="GitHub Release 下载助手：终端编号菜单、桌面 GUI 与全屏 TUI 三种界面，ghd 一条命令直达下载。按类型筛选、多线路测速、并发分段与断点续传，下载完自动运行安装包或解压。提供 GUI / TUI 双安装版与便携版，pipx 一条命令装好，MIT 开源。">
+<title>GH Downloader v2.1.0 — 编号菜单与桌面 GUI，一键下载 GitHub Release</title>
+<meta name="description" content="GitHub Release 下载助手：终端编号菜单、桌面 GUI 与全屏 TUI 三种界面，ghd 一条命令直达下载。按类型筛选、多线路测速、并发分段与断点续传，下载完自动运行安装包或解压。GUI 自动更新、收藏夹一键更新、SHA-256 自动校验，提供 GUI / TUI 双安装版与便携版，pipx 一条命令装好，MIT 开源。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Work+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -395,7 +395,7 @@
 <header class="hero" id="top">
   <div class="container hero-grid">
     <div>
-      <div class="badge-new reveal"><span>v2.0.0</span> ghd 命令 · 三种界面 · 类型筛选 · MIT 开源</div>
+      <div class="badge-new reveal"><span>v2.1.0</span> GUI 自动更新 · 收藏夹一键更新 · SHA-256 校验 · MIT 开源</div>
       <h1 class="reveal" data-d="1">
         <span class="line">只知道仓库名，</span>
         <span class="line">也能<span class="grad-text">一键下载</span></span>
@@ -403,8 +403,8 @@
       </h1>
       <p class="hero-lead reveal" data-d="2">一个 GitHub 下载助手：<strong>终端编号菜单</strong>、桌面 GUI、全屏 TUI 三种界面随你选，<code>ghd</code> 一条命令直达下载。按类型筛选资产，多线路测速后并发下载，下完自动运行安装包或解压。</p>
       <div class="hero-btns reveal" data-d="3">
-        <a class="btn btn-cta btn-lg" href="https://netuser2011.github.io/gh-release-helper/GHDownloader-GUI-V2.0.0-Setup.exe" download><svg class="icon"><use href="#i-download"/></svg>下载 GUI 安装版<svg class="icon"><use href="#i-arrow"/></svg></a>
-        <a class="btn btn-ghost btn-lg" href="https://netuser2011.github.io/gh-release-helper/GHDownloader-TUI-V2.0.0-Setup.exe" download><svg class="icon"><use href="#i-download"/></svg>下载 TUI 版</a>
+        <a class="btn btn-cta btn-lg" href="https://netuser2011.github.io/gh-release-helper/GHDownloader-GUI-V2.1.0-Setup.exe" download><svg class="icon"><use href="#i-download"/></svg>下载 GUI 安装版<svg class="icon"><use href="#i-arrow"/></svg></a>
+        <a class="btn btn-ghost btn-lg" href="https://netuser2011.github.io/gh-release-helper/GHDownloader-TUI-V2.1.0-Setup.exe" download><svg class="icon"><use href="#i-download"/></svg>下载 TUI 版</a>
       </div>
       <ul class="hero-meta reveal" data-d="3">
         <li><svg class="icon"><use href="#i-check-circle"/></svg>GUI / TUI 双安装版，免 Python</li>
@@ -489,7 +489,7 @@
       <p class="section-sub reveal" data-d="2">不堆砌功能，每一个都对应一个真实的下载痛点。</p>
     </div>
     <div class="features-grid">
-      <div class="feature reveal"><span class="f-icon"><svg class="icon"><use href="#i-search"/></svg></span><h3>ghd 命令，三种界面</h3><p><code>ghd</code> 默认进编号菜单，<code>ghd --gui</code> 开图形界面，<code>ghd --tui</code> 进全屏 TUI，<code>ghd --f</code> 查找、<code>ghd --d user/repo</code> 直接下载。参数分派集中在一处，各界面代码各归其位。</p></div>
+      <div class="feature reveal"><span class="f-icon"><svg class="icon"><use href="#i-search"/></svg></span><h3>GUI 自动更新，TUI 功能全回归</h3><p>设置页显示当前版本并一键「检查更新」，发现新版弹窗选择「立即下载 / 稍后下载」，GUI 版只更新 GUI 版。收藏夹右下角「一键更新」依次检查所有收藏仓库；三种下载方式、下载后处理、查看更新说明、按类型筛选全部到位。</p></div>
       <div class="feature reveal" data-d="1"><span class="f-icon"><svg class="icon"><use href="#i-filter"/></svg></span><h3>按后缀分组筛选</h3><p>Release 资产先按 ZIP / EXE / MSI / TAR / APK 等后缀分组，目录里只列类型与文件数，选一种再列具体文件。</p></div>
       <div class="feature reveal" data-d="2"><span class="f-icon"><svg class="icon"><use href="#i-zap"/></svg></span><h3>测速择优 + 并发分段</h3><p>7 条线路并发测速（排除首字节延迟），默认 8 路并发下载、512 KB 起分段；中断保留进度，被限制时自动回退单流。</p></div>
       <div class="feature reveal"><span class="f-icon"><svg class="icon"><use href="#i-package"/></svg></span><h3>下载完自动处理</h3><p>安装包（exe/msi）下完弹窗问是否直接运行，zip 自动解压并询问是否删包，不用再去文件夹里找。</p></div>
@@ -622,8 +622,8 @@ export GHR_DOWNLOAD_DIR=~/Downloads
           <div class="qs-step"><span class="n">2</span>双击运行安装向导，按提示完成</div>
           <div class="qs-step"><span class="n">3</span>从桌面快捷方式进入你选的界面</div>
         </div>
-        <div class="qs-cmd"><span>GHDownloader-GUI-V2.0.0-Setup.exe</span><a class="copy-btn" href="https://netuser2011.github.io/gh-release-helper/GHDownloader-GUI-V2.0.0-Setup.exe" download aria-label="下载 GUI 安装版"><svg class="icon"><use href="#i-download"/></svg></a></div>
-        <div class="qs-cmd"><span>GHDownloader-TUI-V2.0.0-Setup.exe</span><a class="copy-btn" href="https://netuser2011.github.io/gh-release-helper/GHDownloader-TUI-V2.0.0-Setup.exe" download aria-label="下载 TUI 安装版"><svg class="icon"><use href="#i-download"/></svg></a></div>
+        <div class="qs-cmd"><span>GHDownloader-GUI-V2.1.0-Setup.exe</span><a class="copy-btn" href="https://netuser2011.github.io/gh-release-helper/GHDownloader-GUI-V2.1.0-Setup.exe" download aria-label="下载 GUI 安装版"><svg class="icon"><use href="#i-download"/></svg></a></div>
+        <div class="qs-cmd"><span>GHDownloader-TUI-V2.1.0-Setup.exe</span><a class="copy-btn" href="https://netuser2011.github.io/gh-release-helper/GHDownloader-TUI-V2.1.0-Setup.exe" download aria-label="下载 TUI 安装版"><svg class="icon"><use href="#i-download"/></svg></a></div>
       </div>
       <div class="qs-card reveal" data-d="1">
         <span class="qs-tag"><svg class="icon icon-sm"><use href="#i-terminal"/></svg>源码运行</span>
@@ -648,7 +648,7 @@ export GHR_DOWNLOAD_DIR=~/Downloads
     <h2 class="reveal">把时间花在创造上，<br>而不是找下载链接上。</h2>
     <p class="reveal" data-d="1">开源、免费、MIT 许可。欢迎 Star，也欢迎提交 Issue 和 PR 一起完善。</p>
     <div class="cta-btns reveal" data-d="2">
-      <a class="btn btn-white btn-lg" href="https://netuser2011.github.io/gh-release-helper/GHDownloader-GUI-V2.0.0-Setup.exe" download><svg class="icon"><use href="#i-download"/></svg>下载 v2.0.0 GUI 安装版</a>
+      <a class="btn btn-white btn-lg" href="https://netuser2011.github.io/gh-release-helper/GHDownloader-GUI-V2.1.0-Setup.exe" download><svg class="icon"><use href="#i-download"/></svg>下载 v2.1.0 GUI 安装版</a>
       <a class="btn btn-outline-light btn-lg" href="https://github.com/netuser2011/gh-release-helper" target="_blank" rel="noopener"><svg class="icon"><use href="#i-github"/></svg>访问 GitHub 仓库</a>
     </div>
   </div>
@@ -665,7 +665,7 @@ export GHR_DOWNLOAD_DIR=~/Downloads
       <div class="foot-col">
         <h4>项目</h4>
         <a href="https://github.com/netuser2011/gh-release-helper" target="_blank" rel="noopener">GitHub 仓库</a>
-        <a href="https://github.com/netuser2011/gh-release-helper/releases/tag/v2.0.0" target="_blank" rel="noopener">下载与 Releases</a>
+        <a href="https://github.com/netuser2011/gh-release-helper/releases/tag/v2.1.0" target="_blank" rel="noopener">下载与 Releases</a>
         <a href="https://github.com/netuser2011/gh-release-helper/blob/main/CHANGELOG.md" target="_blank" rel="noopener">更新日志</a>
       </div>
       <div class="foot-col">

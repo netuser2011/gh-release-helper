@@ -1,10 +1,10 @@
 [Setup]
 AppId={{B1E3A2C4-5D6F-4A7B-8C9D-0E1F2A3B4C5D}
 AppName=GH Downloader (GUI)
-AppVersion=2.0.0
+AppVersion=2.1.0
 DefaultDirName={autopf}\GH Downloader GUI
 DefaultGroupName=GH Downloader GUI
-OutputBaseFilename=GHDownloader-GUI-V2.0.0-Setup
+OutputBaseFilename=GHDownloader-GUI-V2.1.0-Setup
 ArchitecturesInstallIn64BitMode=x64compatible
 SetupIconFile=icon.ico
 PrivilegesRequired=lowest

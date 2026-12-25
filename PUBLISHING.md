@@ -144,7 +144,7 @@ git push -u origin main
 
 ## 第 7 步：打包 Windows 产物
 
-v2.0.0 起发布 **GUI / TUI 两个版本**，共四个资产，由同一份 `GHDownloader.spec` 用环境变量切换产出。路径全部相对仓库根目录，换机器不用改任何文件：
+v2.1.0 起发布 **GUI / TUI 两个版本**，共四个资产，由同一份 `GHDownloader.spec` 用环境变量切换产出。路径全部相对仓库根目录，换机器不用改任何文件：
 
 ```powershell
 python -m pip install pyinstaller
@@ -153,15 +153,15 @@ python -m pip install pyinstaller
 $env:GHD_VARIANT='gui'
 python -m PyInstaller --clean --noconfirm GHDownloader.spec   # → dist\GH Downloader GUI\
 Compress-Archive -Path "dist\GH Downloader GUI\*" `
-  -DestinationPath "Output\GHDownloader-GUI-Windows-V2.0.0.zip"
-iscc setup-gui.iss        # → Output\GHDownloader-GUI-V2.0.0-Setup.exe
+  -DestinationPath "Output\GHDownloader-GUI-Windows-V2.1.0.zip"
+iscc setup-gui.iss        # → Output\GHDownloader-GUI-V2.1.0-Setup.exe
 
 # TUI 版（入口 ghd.py，双击进编号菜单）
 $env:GHD_VARIANT='tui'
 python -m PyInstaller --clean --noconfirm GHDownloader.spec   # → dist\GH Downloader TUI\
 Compress-Archive -Path "dist\GH Downloader TUI\*" `
-  -DestinationPath "Output\GHDownloader-TUI-Windows-V2.0.0.zip"
-iscc setup-tui.iss        # → Output\GHDownloader-TUI-V2.0.0-Setup.exe
+  -DestinationPath "Output\GHDownloader-TUI-Windows-V2.1.0.zip"
+iscc setup-tui.iss        # → Output\GHDownloader-TUI-V2.1.0-Setup.exe
 
 Remove-Item Env:\GHD_VARIANT
 ```
@@ -170,9 +170,9 @@ Remove-Item Env:\GHD_VARIANT
 
 | 位置 | 写法 |
 | --- | --- |
-| `version.txt` | 唯一真相源（`V2.0.0`）；源码里不写死版本号 |
-| `setup-gui.iss` / `setup-tui.iss` | `AppVersion=2.0.0` + `OutputBaseFilename=GHDownloader-{GUI,TUI}-V2.0.0-Setup` |
-| README / RELEASE_NOTES 的直链 | `.../releases/download/v2.0.0/GHDownloader-{GUI,TUI}-V2.0.0-Setup.exe` |
+| `version.txt` | 唯一真相源（`V2.1.0`）；源码里不写死版本号 |
+| `setup-gui.iss` / `setup-tui.iss` | `AppVersion=2.1.0` + `OutputBaseFilename=GHDownloader-{GUI,TUI}-V2.1.0-Setup` |
+| README / RELEASE_NOTES 的直链 | `.../releases/download/v2.1.0/GHDownloader-{GUI,TUI}-V2.1.0-Setup.exe` |
 | `docs/index.html` 的按钮链接 | 同上，便携版一起改 |
 
 打完先验三件事，不用联网：
@@ -184,17 +184,17 @@ Remove-Item Env:\GHD_VARIANT
 ## 第 8 步：打 tag，发 Release
 
 ```bash
-git tag -a v2.0.0 -m "v2.0.0：ghd 命令入口 / 界面分层 / 终端默认编号菜单"
-git push origin v2.0.0
+git tag -a v2.1.0 -m "v2.1.0：ghd 命令入口 / 界面分层 / 终端默认编号菜单"
+git push origin v2.1.0
 ```
 
-网页 → Releases → Draft new release → 选 `v2.0.0`：
+网页 → Releases → Draft new release → 选 `v2.1.0`：
 
-- **Release title**：`v2.0.0 ghd 命令入口 · 界面分层 · 终端默认编号菜单`
+- **Release title**：`v2.1.0 ghd 命令入口 · 界面分层 · 终端默认编号菜单`
 - **Describe what this release does** 直接粘 `RELEASE_NOTES.md` 的正文，别只写一句"see changelog"
 - **上传四个二进制资产**（第 7 步的产物，名字必须和 README/官网的直链一字不差）：
-  `GHDownloader-GUI-V2.0.0-Setup.exe`、`GHDownloader-GUI-Windows-V2.0.0.zip`、
-  `GHDownloader-TUI-V2.0.0-Setup.exe`、`GHDownloader-TUI-Windows-V2.0.0.zip`
+  `GHDownloader-GUI-V2.1.0-Setup.exe`、`GHDownloader-GUI-Windows-V2.1.0.zip`、
+  `GHDownloader-TUI-V2.1.0-Setup.exe`、`GHDownloader-TUI-Windows-V2.1.0.zip`
 - 源码包交给 GitHub 自带的 `Source code (zip/tar.gz)`，不用自己 `git archive` 再传一份
 
 ## 第 9 步：让别人找到它

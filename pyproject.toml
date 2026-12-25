@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "gh-release-helper"
-version = "2.0.0"
+version = "2.1.0"
 description = "GitHub Release 交互式下载助手：搜索、收藏、一键下载"
 requires-python = ">=3.10"
 dependencies = [
@@ -18,7 +18,7 @@ dependencies = [
 py-modules = [
     "ghd", "main", "cli", "gui", "tui", "flow_common", "self_update",
     "post_download", "pager", "github_api", "downloader", "version",
-    "favorites", "ui", "syscert", "bootstrap",
+    "favorites", "ui", "syscert", "bootstrap", "checksum",
 ]
 
 # ghd 命令：装好后任何目录直接 `ghd <参数>`，等价于 `python main.py <参数>`。

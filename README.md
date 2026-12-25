@@ -46,6 +46,11 @@ GitHub Release 交互式下载助手  ·  搜索 · 收藏 · 一键下载
 - **异常明确**：网络不通、超时、SSL 被代理拦截、仓库不存在、没有 release、API 限流，分别给出可读提示而不是裸 traceback。
 - **报错不会消失**：早期失败（Python 版本 / 缺依赖）写 `crash.log` 并等你按键；菜单里的错误会留在重画后的菜单顶部；未预料的崩溃打印完整 traceback 后落盘。
 - **上手无门槛**：所有仓库名、作者名、文件类型、保存位置都在终端里选编号或输入，不需要记任何命令行参数。
+- **GUI 自动更新（v2.1.0）**：设置页显示当前版本号与「检查更新」按钮，发现新版本弹窗提示并提供「立即下载 / 稍后下载」；GUI 版只更新 GUI 版，绝不会误装 TUI 版。
+- **收藏夹一键更新（v2.1.0）**：收藏夹右下角按钮依次检查所有收藏仓库的最新 Release，实时进度、结果汇总并回写 tag 与资产缓存，沿用终端版限流保护。
+- **TUI 功能全部回归 GUI（v2.1.0）**：三种下载方式（本地 / 浏览器 / 复制链接）、下载后处理（运行安装包 / 解压 zip / 删包）、查看更新说明、打开发布页、按类型筛选。
+- **SHA-256 自动校验（v2.1.0）**：自动从 Release 正文或校验文件查哈希并验证；找不到可手动输入或跳过；不通过时拒绝自动运行/解压；设置里可一键关闭。
+- **路径变量（v2.1.0）**：下载目录支持 `%APPDATA%` / `%USERPROFILE%` / `~`，配合「浏览...」按钮选位置。
 
 ## 环境要求
 
@@ -60,8 +65,8 @@ GitHub Release 交互式下载助手  ·  搜索 · 收藏 · 一键下载
 
 | 版本 | 安装版 | 便携版 | 适合谁 |
 | --- | --- | --- | --- |
-| **GUI 版** | [GHDownloader-GUI-V2.0.0-Setup.exe](https://github.com/netuser2011/gh-release-helper/releases/download/v2.0.0/GHDownloader-GUI-V2.0.0-Setup.exe) | [GHDownloader-GUI-Windows-V2.0.0.zip](https://github.com/netuser2011/gh-release-helper/releases/download/v2.0.0/GHDownloader-GUI-Windows-V2.0.0.zip) | 双击进图形界面，鼠标点选 |
-| **TUI 版** | [GHDownloader-TUI-V2.0.0-Setup.exe](https://github.com/netuser2011/gh-release-helper/releases/download/v2.0.0/GHDownloader-TUI-V2.0.0-Setup.exe) | [GHDownloader-TUI-Windows-V2.0.0.zip](https://github.com/netuser2011/gh-release-helper/releases/download/v2.0.0/GHDownloader-TUI-Windows-V2.0.0.zip) | 双击进终端编号菜单，键盘输 1/2/3 |
+| **GUI 版** | [GHDownloader-GUI-V2.1.0-Setup.exe](https://github.com/netuser2011/gh-release-helper/releases/download/v2.1.0/GHDownloader-GUI-V2.1.0-Setup.exe) | [GHDownloader-GUI-Windows-V2.1.0.zip](https://github.com/netuser2011/gh-release-helper/releases/download/v2.1.0/GHDownloader-GUI-Windows-V2.1.0.zip) | 双击进图形界面，鼠标点选 |
+| **TUI 版** | [GHDownloader-TUI-V2.1.0-Setup.exe](https://github.com/netuser2011/gh-release-helper/releases/download/v2.1.0/GHDownloader-TUI-V2.1.0-Setup.exe) | [GHDownloader-TUI-Windows-V2.1.0.zip](https://github.com/netuser2011/gh-release-helper/releases/download/v2.1.0/GHDownloader-TUI-Windows-V2.1.0.zip) | 双击进终端编号菜单，键盘输 1/2/3 |
 
 安装版自动创建桌面/开始菜单快捷方式，支持从「已安装的应用」卸载；便携版解压即用，删除目录即卸载。
 
@@ -69,10 +74,10 @@ GitHub Release 交互式下载助手  ·  搜索 · 收藏 · 一键下载
 
 ```bash
 # GUI 版安装程序
-wget "https://github.com/netuser2011/gh-release-helper/releases/download/v2.0.0/GHDownloader-GUI-V2.0.0-Setup.exe"
+wget "https://github.com/netuser2011/gh-release-helper/releases/download/v2.1.0/GHDownloader-GUI-V2.1.0-Setup.exe"
 
 # TUI 版安装程序
-wget "https://github.com/netuser2011/gh-release-helper/releases/download/v2.0.0/GHDownloader-TUI-V2.0.0-Setup.exe"
+wget "https://github.com/netuser2011/gh-release-helper/releases/download/v2.1.0/GHDownloader-TUI-V2.1.0-Setup.exe"
 ```
 
 > 便携版解压后，`GH Downloader GUI.exe` / `GH Downloader TUI.exe` 与 `_internal/` 文件夹需保持在同一目录，不要单独移动 exe。
@@ -208,7 +213,7 @@ python main.py files                   # 只知道名字，先搜索
 
 | 本地文件 | 内容 | 是否提交 |
 | --- | --- | --- |
-| `version.txt` | 当前版本号的唯一真相源（`V2.0.0`），源码里不写死版本 | 提交 |
+| `version.txt` | 当前版本号的唯一真相源（`V2.1.0`），源码里不写死版本 | 提交 |
 | `favorites.json` | 收藏的仓库、星标、简介、上次看到的 tag 与资产清单 | 忽略 |
 | `config.json` | 记住的下载目录 | 忽略 |
 | `.github_token` | 本地 Token | 忽略 |
@@ -300,7 +305,7 @@ gh-release-helper/
 ├── setup.iss         # Inno Setup 脚本，产出 Windows 安装版
 ├── icon.ico          # 应用图标（打包与安装向导共用）
 ├── requirements.txt
-├── version.txt       # 版本号唯一真相源（V2.0.0）
+├── version.txt       # 版本号唯一真相源（V2.1.0）
 ├── .gitignore        # 忽略 favorites.json / config.json / crash.log / .github_token
 ├── .editorconfig     # 统一 UTF-8 与缩进，避免中文注释被写坏
 ├── LICENSE           # MIT
@@ -336,7 +341,7 @@ gh-release-helper/
 
 ```bash
 python -m pip install -r requirements.txt
-python -m unittest discover -s tests        # 284 个用例，全程离线（GUI 测试用 offscreen）
+python -m unittest discover -s tests        # 310 个用例，全程离线（GUI 测试用 offscreen）
 ```
 
 测试不会打 GitHub API（网络用假响应），也不会读写你的 `favorites.json`（落盘指向临时目录）。

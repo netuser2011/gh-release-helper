@@ -46,6 +46,11 @@ GitHub Release Interactive Download Assistant  ·  Search · Favorites · One-cl
 - **Clear errors**: network down, timeout, SSL intercepted by a proxy, repo not found, no releases, and API rate limits each give a readable message instead of a raw traceback.
 - **Errors don't vanish**: early failures (Python version / missing dependencies) write `crash.log` and wait for a keypress; errors in the menu stay at the top of the redrawn menu; unexpected crashes print the full traceback and save it to disk.
 - **No learning curve**: all repo names, author names, file types, and save locations are chosen by number or typed in the terminal — no command-line arguments to memorize.
+- **GUI self-update (v2.1.0)**: Settings shows the current version and a "Check for Updates" button; a new version triggers a dialog with "Download Now / Download Later". The GUI edition only ever updates to the GUI build, never the TUI build.
+- **Favorites one-click update (v2.1.0)**: a button at the bottom-right of the Favorites tab checks the latest Release of every favorite repository in turn, with live progress, a result summary, and write-back of tags and asset cache, reusing the terminal's rate-limit protection.
+- **Full TUI parity in GUI (v2.1.0)**: three download methods (local / browser / copy link), post-download handling (launch installer / extract zip / delete archive), release notes viewer, open Release page, and type filtering.
+- **SHA-256 auto-verification (v2.1.0)**: automatically finds the hash in the Release body or checksum assets; manual input or skip when absent; refuses to auto-launch/extract on mismatch; can be disabled in Settings.
+- **Path variables (v2.1.0)**: the download directory accepts `%APPDATA%` / `%USERPROFILE%` / `~` alongside a "Browse..." button.
 
 ## Requirements
 
@@ -60,8 +65,8 @@ No Python installation needed — just download and double-click to run the inst
 
 | Edition | Installer | Portable | Who it's for |
 | --- | --- | --- | --- |
-| **GUI edition** | [GHDownloader-GUI-V2.0.0-Setup.exe](https://github.com/netuser2011/gh-release-helper/releases/download/v2.0.0/GHDownloader-GUI-V2.0.0-Setup.exe) | [GHDownloader-GUI-Windows-V2.0.0.zip](https://github.com/netuser2011/gh-release-helper/releases/download/v2.0.0/GHDownloader-GUI-Windows-V2.0.0.zip) | Double-click to enter the graphical interface, click with the mouse |
-| **TUI edition** | [GHDownloader-TUI-V2.0.0-Setup.exe](https://github.com/netuser2011/gh-release-helper/releases/download/v2.0.0/GHDownloader-TUI-V2.0.0-Setup.exe) | [GHDownloader-TUI-Windows-V2.0.0.zip](https://github.com/netuser2011/gh-release-helper/releases/download/v2.0.0/GHDownloader-TUI-Windows-V2.0.0.zip) | Double-click to enter the terminal numbered menu, type 1/2/3 with the keyboard |
+| **GUI edition** | [GHDownloader-GUI-V2.1.0-Setup.exe](https://github.com/netuser2011/gh-release-helper/releases/download/v2.1.0/GHDownloader-GUI-V2.1.0-Setup.exe) | [GHDownloader-GUI-Windows-V2.1.0.zip](https://github.com/netuser2011/gh-release-helper/releases/download/v2.1.0/GHDownloader-GUI-Windows-V2.1.0.zip) | Double-click to enter the graphical interface, click with the mouse |
+| **TUI edition** | [GHDownloader-TUI-V2.1.0-Setup.exe](https://github.com/netuser2011/gh-release-helper/releases/download/v2.1.0/GHDownloader-TUI-V2.1.0-Setup.exe) | [GHDownloader-TUI-Windows-V2.1.0.zip](https://github.com/netuser2011/gh-release-helper/releases/download/v2.1.0/GHDownloader-TUI-Windows-V2.1.0.zip) | Double-click to enter the terminal numbered menu, type 1/2/3 with the keyboard |
 
 The installer automatically creates desktop/Start Menu shortcuts and can be uninstalled from "Installed apps"; the portable build works right after extraction, and deleting its directory uninstalls it.
 
@@ -69,10 +74,10 @@ Command-line download:
 
 ```bash
 # GUI edition installer
-wget "https://github.com/netuser2011/gh-release-helper/releases/download/v2.0.0/GHDownloader-GUI-V2.0.0-Setup.exe"
+wget "https://github.com/netuser2011/gh-release-helper/releases/download/v2.1.0/GHDownloader-GUI-V2.1.0-Setup.exe"
 
 # TUI edition installer
-wget "https://github.com/netuser2011/gh-release-helper/releases/download/v2.0.0/GHDownloader-TUI-V2.0.0-Setup.exe"
+wget "https://github.com/netuser2011/gh-release-helper/releases/download/v2.1.0/GHDownloader-TUI-V2.1.0-Setup.exe"
 ```
 
 > After extracting the portable build, `GH Downloader GUI.exe` / `GH Downloader TUI.exe` and the `_internal/` folder must stay in the same directory; don't move the exe by itself.
@@ -208,7 +213,7 @@ The program reads nothing outside config files; all switches that change behavio
 
 | Local file | Contents | Committed? |
 | --- | --- | --- |
-| `version.txt` | Single source of truth for the current version (`V2.0.0`); the version isn't hardcoded in source | Yes |
+| `version.txt` | Single source of truth for the current version (`V2.1.0`); the version isn't hardcoded in source | Yes |
 | `favorites.json` | Favorite repos, stars, descriptions, last seen tag and asset list | No |
 | `config.json` | Remembered download directory | No |
 | `.github_token` | Local Token | No |
@@ -300,7 +305,7 @@ gh-release-helper/
 ├── setup.iss         # Inno Setup script, produces Windows installer
 ├── icon.ico          # Application icon (shared by packaging and install wizard)
 ├── requirements.txt
-├── version.txt       # Single source of truth for the version number (V2.0.0)
+├── version.txt       # Single source of truth for the version number (V2.1.0)
 ├── .gitignore        # Ignore favorites.json / config.json / crash.log / .github_token
 ├── .editorconfig     # Enforce UTF-8 and indentation, avoid corrupting Chinese comments
 ├── LICENSE           # MIT
@@ -336,7 +341,7 @@ After running, these local files are generated automatically; none need to be co
 
 ```bash
 python -m pip install -r requirements.txt
-python -m unittest discover -s tests        # 284 test cases, fully offline (GUI tests use offscreen)
+python -m unittest discover -s tests        # 310 test cases, fully offline (GUI tests use offscreen)
 ```
 
 Tests never hit the GitHub API (the network uses fake responses) and never read or write your `favorites.json` (disk writes point to a temporary directory).
