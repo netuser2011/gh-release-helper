@@ -162,5 +162,83 @@ class OfferInstallerTest(unittest.TestCase):
         self.assertIn("关闭本程序", out)
 
 
+class InspectUpdateTest(unittest.TestCase):
+    """GUI 用的无界面检查：结构化结果、不打印、按界面变体挑安装包。"""
+
+    def setUp(self):
+        import version
+        self.release = {
+            "tag_name": "v2.1.0",
+            "body": "新功能",
+            "assets": [
+                {"name": "GHDownloader-TUI-V2.1.0-Setup.exe",
+                 "browser_download_url": "https://x/tui.exe"},
+                {"name": "GHDownloader-GUI-V2.1.0-Setup.exe",
+                 "browser_download_url": "https://x/gui.exe"},
+            ],
+        }
+        self.current = "V2.0.0"
+        self.error = None
+        for target, name, value in (
+            (version, "read_current", lambda: self.current),
+            (su.gh, "get_latest_release", self._get_release),
+        ):
+            original = getattr(target, name)
+            setattr(target, name, value)
+            self.addCleanup(setattr, target, name, original)
+
+    def _get_release(self, repo, token):
+        if self.error:
+            raise self.error
+        return self.release
+
+    def test_prefers_gui_installer(self):
+        info = su.inspect_update("tok", "gui")
+        self.assertTrue(info["available"])
+        self.assertEqual(info["name"], "GHDownloader-GUI-V2.1.0-Setup.exe")
+        self.assertEqual(info["url"], "https://x/gui.exe")
+        self.assertEqual(info["kind"], "exe")
+        self.assertEqual(info["body"], "新功能")
+
+    def test_prefers_tui_installer(self):
+        info = su.inspect_update("tok", "tui")
+        self.assertEqual(info["name"], "GHDownloader-TUI-V2.1.0-Setup.exe")
+
+    def test_no_prefer_falls_back_to_first(self):
+        info = su.inspect_update("tok")
+        self.assertEqual(info["name"], "GHDownloader-TUI-V2.1.0-Setup.exe")
+
+    def test_gui_never_picks_tui_when_no_gui_asset(self):
+        """回归：GUI 版更新绝不能跨变体挑到 TUI 安装包。"""
+        self.release = {
+            "tag_name": "v2.1.0",
+            "assets": [
+                {"name": "GHDownloader-TUI-V2.1.0-Setup.exe",
+                 "browser_download_url": "https://x/tui.exe"},
+            ],
+        }
+        info = su.inspect_update("tok", "gui")
+        self.assertEqual(info["url"], "")
+        self.assertIn("GUI", info["error"])
+
+    def test_up_to_date(self):
+        self.current = "V2.1.0"
+        info = su.inspect_update("tok", "gui")
+        self.assertFalse(info["available"])
+        self.assertEqual(info["error"], "")
+
+    def test_api_error_captured(self):
+        self.error = gh.GitHubError("网络不通")
+        info = su.inspect_update("tok", "gui")
+        self.assertFalse(info["available"])
+        self.assertIn("网络不通", info["error"])
+
+    def test_no_installer_reports_error(self):
+        self.release = {"tag_name": "v2.1.0", "assets": []}
+        info = su.inspect_update("tok", "gui")
+        self.assertTrue(info["available"])
+        self.assertIn("没有GUI版的安装包", info["error"])
+
+
 if __name__ == "__main__":
     unittest.main()

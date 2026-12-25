@@ -12,6 +12,8 @@
 """
 from __future__ import annotations
 
+from pathlib import Path
+
 # ---------- 可测试的纯逻辑（不依赖 Qt，也不依赖网络） ----------
 
 
@@ -146,6 +148,7 @@ if _QT_OK:
     class ScanWorker(QThread):
         """扫描仓库 release → 资产列表。结果通过信号回主线程。"""
         done = Signal(str, object)     # (full_name, list[asset])
+        release_done = Signal(str, object)  # (full_name, list[release]) 供哈希校验溯源
         failed = Signal(str, str)      # (full_name, error)
         finished_all = Signal()
 
@@ -174,6 +177,7 @@ if _QT_OK:
                     assets = []
                     for rel in keep:
                         assets.extend(gh.release_assets(rel))
+                    self.release_done.emit(full, keep)
                     self.done.emit(full, assets)
                 except Exception as exc:  # noqa: BLE001 - 后台线程要把任何异常变成信号
                     self.failed.emit(full, str(exc))
@@ -201,6 +205,7 @@ if _QT_OK:
     class LoadRepoWorker(QThread):
         """给搜索结果里的某个仓库加载资产。"""
         done = Signal(str, object)
+        release_done = Signal(str, object)
         failed = Signal(str)
 
         def __init__(self, full: str, token: str, settings: dict, parent=None):
@@ -218,9 +223,11 @@ if _QT_OK:
                     rels = [gh.get_latest_release_or_explain(self.full, self.token)]
                 else:
                     rels = gh.list_releases(self.full, self.token, limit=10)
+                keep = select_releases(rels, latest_only, include_pre)
                 assets = []
-                for rel in select_releases(rels, latest_only, include_pre):
+                for rel in keep:
                     assets.extend(gh.release_assets(rel))
+                self.release_done.emit(self.full, keep)
                 self.done.emit(self.full, assets)
             except Exception as exc:  # noqa: BLE001
                 self.failed.emit(str(exc))
@@ -229,6 +236,7 @@ if _QT_OK:
         """逐个下载：每个文件先自动测速择优，再下载；进度通过 hook 回传。"""
         progress = Signal(int, int, float)   # (done, total, rate)
         file_done = Signal(str, str)         # (filename, status_text)
+        file_saved = Signal(str, str)        # (filename, saved_path) 仅成功落盘时发
         all_done = Signal(str)               # 汇总文本
         status_msg = Signal(str)             # 阶段提示（测速/下载中），驱动下载区状态文字
 
@@ -284,6 +292,7 @@ if _QT_OK:
                         path, mode = dl.fetch(url, filename=filename, directory=self.directory)
                         ok += 1
                         self.file_done.emit(filename, f"完成 · {line.get('label', '直连')} · {mode}")
+                        self.file_saved.emit(filename, str(path))
                     except Exception as exc:  # noqa: BLE001
                         # 失败原因写进文件状态列 + 状态栏，让用户看得见
                         self.file_done.emit(filename, f"失败：{exc}")
@@ -291,6 +300,106 @@ if _QT_OK:
                                    + ("；失败的文件看列表里的原因" if ok < len(self.tasks) else ""))
             finally:
                 dl.progress_hook = original_hook
+
+    class LoadReleaseNotesWorker(QThread):
+        """后台读取仓库最新 Release 的更新说明。"""
+        done = Signal(object)
+        failed = Signal(str)
+
+        def __init__(self, repo: str, token: str, parent=None):
+            super().__init__(parent)
+            self.repo = repo
+            self.token = token
+
+        def run(self):
+            _, _, gh, _, _, _ = _biz()
+            try:
+                self.done.emit(gh.get_latest_release_or_explain(self.repo, self.token))
+            except Exception as exc:  # noqa: BLE001
+                self.failed.emit(str(exc))
+
+    class UpdateCheckWorker(QThread):
+        """后台检查本程序是否有新版本；结果结构化回传主线程。"""
+        done = Signal(object)
+        failed = Signal(str)
+
+        def __init__(self, token: str, prefer: str = "", parent=None):
+            super().__init__(parent)
+            self.token = token
+            self.prefer = prefer
+
+        def run(self):
+            import self_update as su
+            try:
+                self.done.emit(su.inspect_update(self.token, self.prefer))
+            except Exception as exc:  # noqa: BLE001
+                self.failed.emit(str(exc))
+
+    class UpdateDownloadWorker(QThread):
+        """后台下载本程序安装包；测速择优与下载都复用 downloader，不弹窗。"""
+        done = Signal(str, str)      # (saved_path, kind)
+        failed = Signal(str)
+
+        def __init__(self, url: str, name: str, directory, parent=None):
+            super().__init__(parent)
+            self.url = url
+            self.name = name
+            self.directory = directory
+
+        def run(self):
+            dl, *_ = _biz()
+            try:
+                line, _ = dl.choose_line(self.url)
+                saved, _ = dl.fetch(line["url"], self.name, self.directory)
+                kind = "zip" if self.name.lower().endswith(".zip") else "exe"
+                self.done.emit(str(saved), kind)
+            except Exception as exc:  # noqa: BLE001
+                self.failed.emit(str(exc))
+
+    class FavoritesUpdateWorker(QThread):
+        """依次检查所有收藏仓库的最新 Release；与终端/TUI 共用 flow_common 限流保护。"""
+        progress = Signal(int, int, str)        # (done, total, 当前提示)
+        done = Signal(object, object, str)      # (rows, pending, notice)
+        failed = Signal(str)
+
+        def __init__(self, targets: list, token: str, parent=None):
+            super().__init__(parent)
+            self.targets = targets
+            self.token = token
+
+        def run(self):
+            _, _, gh, _, _, _ = _biz()
+            import flow_common as fc
+            total = len(self.targets)
+            rows, pending, notice = [], [], ""
+            try:
+                for index, key, meta, release, exc, stop in fc.iter_favorite_repos(self.targets, self.token):
+                    if stop == "insufficient-quota":
+                        notice = "API 剩余配额不足 3 次，已提前停止。配置 Token 或稍后再试。"
+                        break
+                    last_tag = str(meta.get("last_tag") or "")
+                    if exc is not None:
+                        if stop == "rate-limited":
+                            left = total - index - 1
+                            notice = f"已触发限流，剩余 {left} 个未检查。配置 Token 或稍后再试。"
+                            break
+                        rows.append([key, last_tag or "-", "-", "查询失败：" + " ".join(str(exc).split())[:40]])
+                        self.progress.emit(index + 1, total, f"{key}：查询失败")
+                        continue
+                    tag = str(release.get("tag_name") or "")
+                    state = "↑ 新版本" if last_tag and tag and last_tag != tag else "— 无变化"
+                    rows.append([key, last_tag or "-", tag or "-", state])
+                    cache = [
+                        {"name": a.get("name", ""), "size": int(a.get("size", 0) or 0),
+                         "url": a.get("browser_download_url", "")}
+                        for a in gh.release_assets(release)
+                    ]
+                    pending.append((key, tag, cache))
+                    self.progress.emit(index + 1, total, f"{key}：{state}")
+            except Exception as exc:  # noqa: BLE001
+                self.failed.emit(str(exc))
+                return
+            self.done.emit(rows, pending, notice)
 
 
 # ---------- 界面组件 ----------
@@ -330,6 +439,8 @@ if _QT_OK:
         def selected(self) -> list[dict]:
             out = []
             for row in range(self.rowCount()):
+                if self.isRowHidden(row):  # 被筛选隐藏的行不参与下载
+                    continue
                 item = self.item(row, 0)
                 if item is not None and item.checkState() == Qt.CheckState.Checked:
                     out.append(self._assets[row])
@@ -353,24 +464,91 @@ if _QT_OK:
                 hide = bool(keys) and not any(k in name for k in keys)
                 self.setRowHidden(row, hide)
 
+        def filter_ext(self, ext: str) -> None:
+            """按资产后缀筛选（对应终端版的按类型分组），空串表示显示全部。"""
+            _, _, gh, _, _, _ = _biz()
+            for row, a in enumerate(self._assets):
+                hide = bool(ext) and gh.asset_ext(str(a.get("name", ""))) != ext
+                self.setRowHidden(row, hide)
+
         def set_status(self, filename: str, text: str) -> None:
             for row, a in enumerate(self._assets):
                 if str(a.get("name", "")) == filename:
                     self.setItem(row, 3, QTableWidgetItem(text))
                     return
 
+    class AssetFilterBar(QWidget):
+        """资产筛选条：平台 + 后缀类型（对应终端版的按类型分组筛选）。"""
+
+        def __init__(self, table: AssetTable, parent=None):
+            super().__init__(parent)
+            layout = QHBoxLayout(self)
+            layout.setContentsMargins(0, 0, 0, 0)
+            self.platform = QComboBox()
+            self.platform.addItem("全部平台", "")
+            self.platform.addItem("Windows", "windows")
+            self.platform.addItem("macOS", "macos")
+            self.ext = QComboBox()
+            self.ext.addItem("全部类型", "")
+            self.count_label = QLabel("")
+            self._table = table
+            layout.addWidget(QLabel("筛选："))
+            layout.addWidget(self.platform)
+            layout.addWidget(self.ext)
+            layout.addWidget(self.count_label, 1)
+            self.platform.currentIndexChanged.connect(self._apply)
+            self.ext.currentIndexChanged.connect(self._apply)
+
+        def refresh_types(self, assets: list[dict]) -> None:
+            """按 TYPE_ORDER 顺序重建后缀下拉，并显示类型计数。"""
+            _, _, gh, _, _, _ = _biz()
+            groups: dict[str, int] = {}
+            for a in assets:
+                ext = gh.asset_ext(str(a.get("name", "")))
+                groups[ext] = groups.get(ext, 0) + 1
+            order = ["zip", "exe", "msi", "tar", "gz", "7z", "rar", "iso", "apk",
+                     "dmg", "pkg", "deb", "rpm", "bin", "AppImage"]
+            ordered = [e for e in order if e in groups] + sorted(k for k in groups if k not in order)
+            current = self.ext.currentData()
+            self.ext.blockSignals(True)
+            self.ext.clear()
+            self.ext.addItem("全部类型", "")
+            for e in ordered:
+                label = e.upper() if e != "无" else "无扩展名"
+                self.ext.addItem(f"{label} · {groups[e]} 个", e)
+            idx = self.ext.findData(current)
+            self.ext.setCurrentIndex(idx if idx >= 0 else 0)
+            self.ext.blockSignals(False)
+            self._apply()
+
+        def _apply(self):
+            self._table.filter_platform(self.platform.currentData() or "")
+            self._table.filter_ext(self.ext.currentData() or "")
+            visible = sum(1 for r in range(self._table.rowCount()) if not self._table.isRowHidden(r))
+            self.count_label.setText(f"显示 {visible}/{self._table.rowCount()} 个文件")
+
     class DownloadBar(QWidget):
-        """底部下载区：进度条 + 开始下载按钮（右下角）。"""
+        """底部下载区：方式选择 + 进度条 + 开始下载按钮（右下角）。"""
 
         def __init__(self, parent=None):
             super().__init__(parent)
             layout = QHBoxLayout(self)
+            self.mode_combo = QComboBox()
+            self.mode_combo.addItem("下载到本地", "local")
+            self.mode_combo.addItem("唤起浏览器", "browser")
+            self.mode_combo.addItem("只复制链接", "link")
+            self.mode_combo.setToolTip("与终端版一致：本地下载 / 交给浏览器 / 只打印链接")
             self.label = QLabel("就绪")
             self.progress = QProgressBar()
             self.progress.setRange(0, 100)
             self.progress.setValue(0)
+            self.notes_btn = QPushButton("更新说明")
+            self.web_btn = QPushButton("发布页")
             self.button = QPushButton("开始下载")
             self.button.setProperty("highlight", True)
+            layout.addWidget(self.mode_combo)
+            layout.addWidget(self.notes_btn)
+            layout.addWidget(self.web_btn)
             layout.addWidget(self.label, 1)
             layout.addWidget(self.progress, 2)
             layout.addWidget(self.button)
@@ -383,9 +561,10 @@ if _QT_OK:
             self.addItems(names)
 
     class FavoritesSection(QWidget):
-        """收藏夹列表：仓库 / 星标 / 上次 tag / 资产数 + 取消收藏。"""
+        """收藏夹列表：仓库 / 星标 / 上次 tag / 资产数 + 一键更新 + 取消收藏。"""
         favorites_changed = Signal()
         repo_selected = Signal(str)
+        update_requested = Signal()
 
         def __init__(self, parent=None):
             super().__init__(parent)
@@ -397,6 +576,13 @@ if _QT_OK:
             self.table.doubleClicked.connect(self._on_double_click)
             layout = QVBoxLayout(self)
             layout.addWidget(self.table)
+            btn_row = QHBoxLayout()
+            btn_row.addStretch(1)
+            self.update_btn = QPushButton("一键更新")
+            self.update_btn.setProperty("highlight", True)
+            self.update_btn.clicked.connect(lambda: self.update_requested.emit())
+            btn_row.addWidget(self.update_btn)
+            layout.addLayout(btn_row)
 
         def reload(self, store: dict) -> None:
             _, fav, _, _, _, _ = _biz()
@@ -518,6 +704,9 @@ if _QT_OK:
             self.resize(960, 680)
             self.settings = self._load_settings()
             self._workers: list[QThread] = []
+            self.current_repo = ""
+            self.current_release: dict = {}
+            self.asset_releases: dict[str, dict] = {}   # 资产下载 URL → 所属 Release（供哈希校验）
 
             tabs = QTabWidget()
             self.tabs = tabs
@@ -535,6 +724,7 @@ if _QT_OK:
             self.search_section.favorites_changed.connect(self._refresh_favorites)
             self.fav_section.favorites_changed.connect(self._refresh_favorites)
             self.fav_section.repo_selected.connect(self._on_fav_pick)
+            self.fav_section.update_requested.connect(self._on_fav_check_updates)
             # 每次切到收藏夹页都刷新，确保看到的永远是最新的
             tabs.currentChanged.connect(self._on_tab_changed)
             # "查看选中仓库的文件"按钮：取当前选中行的仓库名
@@ -546,6 +736,25 @@ if _QT_OK:
             self.setStatusBar(self.status)
             self.setStyleSheet(STYLE_SHEET)
             self._refresh_status()
+
+        def _remember_releases(self, full: str, releases: list) -> None:
+            """记下每个资产 URL 对应的 Release，下载后据此自动查 SHA-256。"""
+            _, _, gh, _, _, _ = _biz()
+            for rel in releases:
+                for asset in gh.release_assets(rel):
+                    url = str(asset.get("browser_download_url") or "")
+                    if url:
+                        self.asset_releases[url] = rel
+            if releases:
+                self.current_release = releases[0]
+
+        def _set_assets(self, table: AssetTable, assets: list) -> None:
+            table.set_assets(assets)
+            for bar in (getattr(self, "precise_filter", None), getattr(self, "search_filter", None),
+                        getattr(self, "fav_filter", None)):
+                if bar is not None and bar._table is table:
+                    bar.refresh_types(assets)
+                    break
 
         def _refresh_favorites(self) -> None:
             self.fav_section.reload(_biz()[1].load())
@@ -562,6 +771,7 @@ if _QT_OK:
             return {
                 "latest_only": bool(cfg.get("latest_only", True)),
                 "include_prerelease": bool(cfg.get("include_prerelease", False)),
+                "verify_checksum": bool(cfg.get("verify_checksum", True)),
                 "mirror_whitelist": list(cfg.get("mirror_whitelist", [])),
                 "custom_mirrors": list(cfg.get("custom_mirrors", [])),
             }
@@ -577,7 +787,7 @@ if _QT_OK:
             dl, fav, _, syscert, _, version = _biz()
             token_state = "已配置" if self.token else "未配置"
             self.status.showMessage(
-                f"v{version.read_current()}    Token：{token_state}（{self.token_source or '无'}）    "
+                f"{version.read_current()}    Token：{token_state}（{self.token_source or '无'}）    "
                 f"收藏：{fav.count(fav.load())} 个    证书：{syscert.describe()}    "
                 f"下载目录：{dl.resolve_download_dir()}"
             )
@@ -603,7 +813,9 @@ if _QT_OK:
             ml = QVBoxLayout(mid)
             self.switcher = RepoSwitcher()
             self.precise_assets = AssetTable()
+            self.precise_filter = AssetFilterBar(self.precise_assets)
             ml.addWidget(self.switcher)
+            ml.addWidget(self.precise_filter)
             ml.addWidget(self.precise_assets)
             layout.addWidget(mid, 1)
 
@@ -614,6 +826,8 @@ if _QT_OK:
             self.scan_btn.clicked.connect(self._on_scan)
             self.switcher.currentTextChanged.connect(self._on_switch_repo)
             self.precise_bar.button.clicked.connect(lambda: self._on_download(self.precise_assets, self.precise_bar))
+            self.precise_bar.notes_btn.clicked.connect(lambda: self._on_show_notes(self.current_repo))
+            self.precise_bar.web_btn.clicked.connect(lambda: self._on_open_release_page(self.current_repo))
             return page
 
         def _build_search_page(self) -> QWidget:
@@ -626,6 +840,8 @@ if _QT_OK:
             mid = QGroupBox("选中仓库的文件列表")
             ml = QVBoxLayout(mid)
             self.search_assets = AssetTable()
+            self.search_filter = AssetFilterBar(self.search_assets)
+            ml.addWidget(self.search_filter)
             ml.addWidget(self.search_assets)
             layout.addWidget(mid, 1)
 
@@ -633,6 +849,8 @@ if _QT_OK:
             layout.addWidget(self.search_bar)
             self.search_section.selected_repo.connect(self._on_search_pick)
             self.search_bar.button.clicked.connect(lambda: self._on_download(self.search_assets, self.search_bar))
+            self.search_bar.notes_btn.clicked.connect(lambda: self._on_show_notes(self.current_repo))
+            self.search_bar.web_btn.clicked.connect(lambda: self._on_open_release_page(self.current_repo))
             return page
 
         def _build_favorites_page(self) -> QWidget:
@@ -644,19 +862,33 @@ if _QT_OK:
             mid = QGroupBox("缓存的资产（选中收藏后显示）")
             ml = QVBoxLayout(mid)
             self.fav_assets = AssetTable()
+            self.fav_filter = AssetFilterBar(self.fav_assets)
+            ml.addWidget(self.fav_filter)
             ml.addWidget(self.fav_assets)
             layout.addWidget(mid, 1)
 
             self.fav_bar = DownloadBar()
             layout.addWidget(self.fav_bar)
             self.fav_bar.button.clicked.connect(lambda: self._on_download(self.fav_assets, self.fav_bar))
+            self.fav_bar.notes_btn.clicked.connect(lambda: self._on_show_notes(self.current_repo))
+            self.fav_bar.web_btn.clicked.connect(lambda: self._on_open_release_page(self.current_repo))
             self.fav_section.reload(_biz()[1].load())
             return page
 
         def _build_settings_page(self) -> QWidget:
-            dl, fav, gh, _, _, _ = _biz()
+            dl, fav, gh, _, _, version = _biz()
             page = QWidget()
             layout = QVBoxLayout(page)
+
+            upd = QGroupBox("程序版本 / 更新")
+            ul = QHBoxLayout(upd)
+            self.version_label = QLabel(f"当前版本：{version.read_current()}")
+            self.check_update_btn = QPushButton("检查更新")
+            self.check_update_btn.setProperty("highlight", True)
+            self.check_update_btn.clicked.connect(self._on_check_update)
+            ul.addWidget(self.version_label, 1)
+            ul.addWidget(self.check_update_btn)
+            layout.addWidget(upd)
 
             ver = QGroupBox("版本筛选（扫描时生效）")
             vl = QVBoxLayout(ver)
@@ -667,6 +899,13 @@ if _QT_OK:
             vl.addWidget(self.chk_latest)
             vl.addWidget(self.chk_pre)
             layout.addWidget(ver)
+
+            sec = QGroupBox("下载校验（SHA-256）")
+            sl = QVBoxLayout(sec)
+            self.chk_verify = QCheckBox("下载完成后自动校验哈希；找不到时询问（关闭后不再弹出）")
+            self.chk_verify.setChecked(self.settings["verify_checksum"])
+            sl.addWidget(self.chk_verify)
+            layout.addWidget(sec)
 
             tok = QGroupBox("GitHub Token（可选，解除限流；明文不会回显）")
             tl = QVBoxLayout(tok)
@@ -684,7 +923,7 @@ if _QT_OK:
             tl.addLayout(trow)
             layout.addWidget(tok)
 
-            dirc = QGroupBox("下载目录")
+            dirc = QGroupBox("下载目录（可直接填写路径，支持 %APPDATA% / ~ 等变量；或点「浏览」选择）")
             dl_l = QVBoxLayout(dirc)
             self.dir_input = QLineEdit(str(dl.resolve_download_dir()))
             drow = QHBoxLayout()
@@ -745,6 +984,7 @@ if _QT_OK:
             self.scan_btn.setEnabled(False)
             self.repo_assets.clear()
             w = ScanWorker(repos, self.token, self.settings, self)
+            w.release_done.connect(self._remember_releases)
             w.done.connect(lambda full, assets: self.repo_assets.__setitem__(full, assets))
             w.failed.connect(lambda full, err: self.status.showMessage(f"扫描 {full} 失败：{err}"))
             w.finished_all.connect(self._after_scan)
@@ -756,12 +996,13 @@ if _QT_OK:
             names = list(self.repo_assets.keys())
             self.switcher.set_repos(names)
             if names:
-                self.precise_assets.set_assets(self.repo_assets[names[0]])
+                self._set_assets(self.precise_assets, self.repo_assets[names[0]])
             self._refresh_status()
 
         def _on_switch_repo(self, name: str):
             if name in self.repo_assets:
-                self.precise_assets.set_assets(self.repo_assets[name])
+                self.current_repo = name
+                self._set_assets(self.precise_assets, self.repo_assets[name])
 
         def _on_search(self):
             kw = self.search_section.input.text().strip()
@@ -783,10 +1024,12 @@ if _QT_OK:
             if not full:
                 self.status.showMessage("请先在搜索结果里选中一行仓库")
                 return
+            self.current_repo = full
             self._save_settings_from_ui()
             self.status.showMessage(f"正在读取 {full} 的 Release 文件列表 ...")
             w = LoadRepoWorker(full, self.token, self.settings, self)
-            w.done.connect(lambda _f, assets: (self.search_assets.set_assets(assets),
+            w.release_done.connect(self._remember_releases)
+            w.done.connect(lambda _f, assets: (self._set_assets(self.search_assets, assets),
                                                self.status.showMessage(
                                                    f"{full}：列出 {len(assets)} 个文件，勾选后点右下角开始下载")))
             w.failed.connect(lambda err: self.status.showMessage(f"读取 {full} 失败：{err}"))
@@ -797,6 +1040,7 @@ if _QT_OK:
             """双击收藏夹某行 → 显示它的缓存资产。key 是 owner/repo 字符串。"""
             if not key:
                 return
+            self.current_repo = key
             _, fav, _, _, _, _ = _biz()
             store = fav.load()
             meta = store.get("repos", {}).get(fav.find_key(store, key) or "", {})
@@ -805,11 +1049,109 @@ if _QT_OK:
                 if isinstance(a, dict):
                     cache.append({"name": a.get("name", ""), "size": a.get("size", 0),
                                   "browser_download_url": a.get("url", "")})
-            self.fav_assets.set_assets(cache)
+            self._set_assets(self.fav_assets, cache)
             if cache:
                 self.status.showMessage(f"{key}：显示 {len(cache)} 个缓存文件")
             else:
                 self.status.showMessage("该收藏暂无缓存资产，可到精确下载页扫描一次以更新")
+
+        def _on_fav_check_updates(self):
+            """收藏夹「一键更新」：依次检查所有收藏仓库的最新 Release，回写 tag 与资产缓存。"""
+            _, fav, _, _, _, _ = _biz()
+            import flow_common as fc
+            store = fav.load()
+            items = fav.entries(store)
+            if not items:
+                QMessageBox.information(self, "一键更新", "收藏夹还是空的，先在「模糊搜索」里点爱心收藏几个仓库吧。")
+                return
+            targets, action, notice = fc.plan_favorite_check(items, self.token)
+            if action == "refuse":
+                QMessageBox.warning(self, "一键更新", notice.replace("按 5 配置 Token", "在设置页配置 Token"))
+                return
+            if action == "confirm":
+                box = QMessageBox(self)
+                box.setWindowTitle("一键更新")
+                box.setText(notice)
+                yes_btn = box.addButton("全部检查", QMessageBox.ButtonRole.AcceptRole)
+                box.addButton(f"只查前 {fc.CONFIRM_ABOVE} 个", QMessageBox.ButtonRole.RejectRole)
+                box.setDefaultButton(yes_btn)
+                box.exec()
+                if box.clickedButton() is not yes_btn:
+                    targets = targets[:fc.CONFIRM_ABOVE]
+            self.fav_section.update_btn.setEnabled(False)
+            self.status.showMessage(f"正在检查 {len(targets)} 个收藏仓库的更新 ...")
+            w = FavoritesUpdateWorker(targets, self.token, self)
+            w.progress.connect(lambda done, total, text:
+                               self.status.showMessage(f"[{done}/{total}] {text}"))
+            w.done.connect(lambda rows, pending, msg:
+                           self._on_fav_updates_done(rows, pending, msg, store))
+            w.failed.connect(lambda err: self._on_fav_updates_failed(err))
+            self._keep_worker(w)
+            w.start()
+
+        def _on_fav_updates_failed(self, err: str):
+            self.fav_section.update_btn.setEnabled(True)
+            self.status.showMessage(f"检查收藏更新失败：{err}")
+            QMessageBox.warning(self, "一键更新", f"检查收藏更新失败：\n{err}")
+
+        def _on_fav_updates_done(self, rows: list, pending: list, notice: str, store: dict):
+            _, fav, _, _, _, _ = _biz()
+            self.fav_section.update_btn.setEnabled(True)
+            for key, tag, cache in pending:
+                fav.update_release(store, key, tag, cache)
+            if pending:
+                fav.save(store)
+                self._refresh_favorites()
+            new_count = sum(1 for r in rows if r[3] == "↑ 新版本")
+            summary = (f"检查完成：共 {len(rows)} 个，发现 {new_count} 个新版本，"
+                       f"已回写 {len(pending)} 条收藏记录。")
+            if notice:
+                summary += f"\n\n{notice}"
+            if rows:
+                lines = [f"{r[0]}：{r[1]} → {r[2]}  {r[3]}" for r in rows[:25]]
+                summary += "\n\n" + "\n".join(lines)
+                if len(rows) > 25:
+                    summary += f"\n... 其余 {len(rows) - 25} 个省略"
+            self.status.showMessage(summary.splitlines()[0])
+            QMessageBox.information(self, "一键更新", summary)
+
+        def _on_show_notes(self, repo: str):
+            """查看仓库最新 Release 的更新说明（与 TUI 的 NotesScreen 一致）。"""
+            if not repo:
+                QMessageBox.information(self, "更新说明", "请先扫描或选中一个仓库")
+                return
+            self.status.showMessage(f"正在读取 {repo} 的更新说明 ...")
+            w = LoadReleaseNotesWorker(repo, self.token, self)
+            w.done.connect(lambda release: self._show_notes_dialog(repo, release))
+            w.failed.connect(lambda err: self._notes_failed(err))
+            self._keep_worker(w)
+            w.start()
+
+        def _notes_failed(self, err: str):
+            self.status.showMessage(f"读取更新说明失败：{err}")
+            QMessageBox.warning(self, "更新说明", f"读取更新说明失败：\n{err}")
+
+        def _show_notes_dialog(self, repo: str, release: dict):
+            tag = str(release.get("tag_name") or "")
+            body = str(release.get("body") or "").strip() or "（该仓库的 Release 没有填写更新说明。）"
+            self.current_release = release
+            box = QMessageBox(self)
+            box.setWindowTitle(f"{repo} · {tag}")
+            box.setIcon(QMessageBox.Icon.Information)
+            box.setText(f"更新说明 · {repo} {tag}")
+            box.setDetailedText(body)
+            box.exec()
+
+        def _on_open_release_page(self, repo: str):
+            """打开当前仓库的 Release 发布页（与 TUI 的「打开 Release 发布页」一致）。"""
+            if not repo:
+                QMessageBox.information(self, "提示", "请先扫描或选中一个仓库")
+                return
+            dl, *_ = _biz()
+            cached = self.current_release if self.current_repo == repo else {}
+            url = str(cached.get("html_url") or f"https://github.com/{repo}/releases/latest")
+            dl.open_in_browser(url)
+            self.status.showMessage(f"已打开 {repo} 的 Release 发布页")
 
         def _on_download(self, table: AssetTable, bar: DownloadBar):
             assets = table.selected()
@@ -819,6 +1161,18 @@ if _QT_OK:
             dl, _, _, _, _, _ = _biz()
             tasks = [(str(a.get("browser_download_url", "")), str(a.get("name", ""))) for a in assets]
             tasks = [t for t in tasks if t[0]]
+            mode = bar.mode_combo.currentData()
+            if mode == "browser":
+                for url, name in tasks:
+                    dl.open_in_browser(url)
+                bar.label.setText(f"已交给浏览器打开 {len(tasks)} 个链接")
+                self.status.showMessage(f"已交给浏览器下载 {len(tasks)} 个文件")
+                return
+            if mode == "link":
+                text = "\n".join(f"{name}\n{url}" for url, name in tasks)
+                QMessageBox.information(self, "下载链接", text)
+                self.status.showMessage(f"已显示 {len(tasks)} 个下载链接")
+                return
             directory = dl.resolve_download_dir()
             ids = [k for k, c in self.mirror_checks.items() if c.isChecked()] if hasattr(self, "mirror_checks") else []
             custom = self.settings.get("custom_mirrors", [])
@@ -832,16 +1186,126 @@ if _QT_OK:
             w.progress.connect(lambda d, t, rate: bar.progress.setValue(int(d * 100 / t) if t else 0))
             w.file_done.connect(lambda name, status: (table.set_status(name, status),
                                                       self.status.showMessage(f"{name}：{status}")))
+            w.file_saved.connect(self._on_file_saved)
             w.all_done.connect(lambda summary: (bar.label.setText(summary), bar.button.setEnabled(True),
                                                 self.status.showMessage(summary)))
             self._keep_worker(w)
             w.start()
+
+        def _on_file_saved(self, name: str, saved: str):
+            """下载落盘后：先做 SHA-256 校验（可在设置里关闭），再走下载后处理。"""
+            if self.settings.get("verify_checksum", True):
+                if not self._verify_downloaded_file(name, saved, self._url_for_asset(name)):
+                    return  # 校验不通过且已删除文件，不再运行/解压
+            self._after_file_saved(name, saved)
+
+        def _url_for_asset(self, name: str) -> str:
+            for url, rel in self.asset_releases.items():
+                if url.rsplit("/", 1)[-1] == name:
+                    return url
+            return ""
+
+        def _fetch_checksum_text(self, url: str) -> str:
+            """读取校验文件文本（短小文本，直连即可；失败由 checksum.find_checksum 忽略）。"""
+            import httpx
+            _, _, _, syscert, _, _ = _biz()
+            syscert.ensure_system_certs()
+            with httpx.Client(timeout=12, follow_redirects=True) as client:
+                r = client.get(url)
+                r.raise_for_status()
+                return r.text[:512 * 1024]
+
+        def _verify_downloaded_file(self, name: str, saved: str, url: str = ""):
+            """自动查哈希并核验；找不到就让用户手动输入或跳过。"""
+            import checksum as cs
+            rel = self.asset_releases.get(url)
+            expected = cs.find_checksum(rel, name, self._fetch_checksum_text) if rel else ""
+            if not expected:
+                from PySide6.QtWidgets import QInputDialog
+                value, ok = QInputDialog.getText(
+                    self, "校验 SHA-256",
+                    f"未自动找到 {name} 的 SHA-256。\n粘贴官方哈希验证，或直接点取消跳过：",
+                    QLineEdit.EchoMode.Normal, ""
+                )
+                if not ok or not str(value).strip():
+                    self.status.showMessage(f"{name}：跳过哈希校验")
+                    return True
+                expected = str(value).strip()
+                if not cs.looks_like_sha256(expected):
+                    QMessageBox.warning(self, "校验失败", "输入的不是有效的 64 位 SHA-256，已跳过校验。")
+                    return True
+            try:
+                ok = cs.verify_file(saved, expected)
+            except OSError as exc:
+                self.status.showMessage(f"{name}：校验读取失败：{exc}")
+                return True
+            actual = cs.sha256_of(saved)
+            if ok:
+                self.status.showMessage(f"{name}：SHA-256 校验通过")
+                return True
+            box = QMessageBox(self)
+            box.setWindowTitle("校验不通过")
+            box.setIcon(QMessageBox.Icon.Warning)
+            box.setText(f"{name} 的哈希与预期不符，文件可能已损坏或被替换！\n\n"
+                        f"预期：{expected.lower()}\n实际：{actual}\n\n是否删除该文件？")
+            yes = box.addButton("删除文件", QMessageBox.ButtonRole.DestructiveRole)
+            box.addButton("保留", QMessageBox.ButtonRole.RejectRole)
+            box.setDefaultButton(yes)
+            box.exec()
+            if box.clickedButton() is yes:
+                from pathlib import Path
+                try:
+                    Path(saved).unlink()
+                    self.status.showMessage(f"{name}：校验不通过，已删除文件")
+                except OSError as exc:
+                    QMessageBox.warning(self, "删除失败", str(exc))
+            return False  # 校验不通过：无论删没删都不自动运行/解压
+
+        def _after_file_saved(self, name: str, saved: str):
+            """下载后处理：安装包问是否运行、zip 自动解压并问删包（与 TUI 一致）。"""
+            import post_download as pd
+            from pathlib import Path
+            path = Path(saved)
+            kind = pd.kind_of(path)
+            if kind == "launch":
+                box = QMessageBox(self)
+                box.setWindowTitle("下载完成")
+                box.setText(f"{name} 已下载到：\n{saved}\n\n是否现在运行安装包？")
+                yes = box.addButton("立即运行", QMessageBox.ButtonRole.AcceptRole)
+                box.addButton("稍后手动", QMessageBox.ButtonRole.RejectRole)
+                box.setDefaultButton(yes)
+                box.exec()
+                if box.clickedButton() is yes:
+                    try:
+                        pd.launch(path)
+                    except OSError as exc:
+                        QMessageBox.warning(self, "启动失败", f"无法启动安装包：\n{exc}\n请手动运行：{saved}")
+            elif kind == "archive":
+                try:
+                    target = pd.extract(path)
+                except (OSError, ValueError) as exc:
+                    self.status.showMessage(f"解压 {name} 失败：{exc}")
+                    return
+                box = QMessageBox(self)
+                box.setWindowTitle("解压完成")
+                box.setText(f"{name} 已自动解压到：\n{target}\n\n是否删除压缩包？")
+                yes = box.addButton("删除压缩包", QMessageBox.ButtonRole.AcceptRole)
+                box.addButton("保留", QMessageBox.ButtonRole.RejectRole)
+                box.setDefaultButton(yes)
+                box.exec()
+                if box.clickedButton() is yes:
+                    try:
+                        pd.delete(path)
+                    except OSError as exc:
+                        QMessageBox.warning(self, "删除失败", f"删除压缩包失败：{exc}")
 
         # ---- 设置页事件 ----
         def _save_settings_from_ui(self):
             if hasattr(self, "chk_latest"):
                 self.settings["latest_only"] = self.chk_latest.isChecked()
                 self.settings["include_prerelease"] = self.chk_pre.isChecked()
+            if hasattr(self, "chk_verify"):
+                self.settings["verify_checksum"] = self.chk_verify.isChecked()
             self._save_settings()
 
         def _on_save_token(self):
@@ -858,19 +1322,32 @@ if _QT_OK:
             QMessageBox.information(self, "已保存", "Token 已写入本地 .github_token，本次运行立即生效。")
 
         def _on_browse_dir(self):
-            path = QFileDialog.getExistingDirectory(self, "选择下载目录", self.dir_input.text())
+            """打开系统目录选择框；初始位置跟随手填路径（含 %APPDATA% 等变量展开）。"""
+            dl, *_ = _biz()
+            raw = self.dir_input.text().strip()
+            start = str(dl.expand_path(raw)) if raw else str(dl.resolve_download_dir())
+            if not Path(start).is_dir():
+                start = str(dl.resolve_download_dir())
+            path = QFileDialog.getExistingDirectory(self, "选择下载目录", start)
             if path:
                 self.dir_input.setText(path)
 
         def _on_apply_dir(self):
             dl, _, _, _, _, _ = _biz()
-            path = self.dir_input.text().strip()
-            if not path:
-                QMessageBox.information(self, "提示", "目录不能为空")
+            raw = self.dir_input.text().strip()
+            if not raw:
+                QMessageBox.information(self, "提示", "目录不能为空，可填写路径或点「浏览」选择")
                 return
-            dl.set_default_download_dir(path)
+            target = dl.expand_path(raw)
+            try:
+                target.mkdir(parents=True, exist_ok=True)
+            except OSError as exc:
+                QMessageBox.warning(self, "目录无效", f"无法创建或使用目录：{target}\n{exc}")
+                return
+            dl.set_default_download_dir(str(target))
+            self.dir_input.setText(str(target))
             self._refresh_status()
-            QMessageBox.information(self, "已应用", f"下载目录已设为：{dl.resolve_download_dir()}")
+            QMessageBox.information(self, "已应用", f"下载目录已设为：{target}")
 
         def _on_reset_dir(self):
             dl, _, _, _, _, _ = _biz()
@@ -889,6 +1366,110 @@ if _QT_OK:
             self._save_settings()
             QMessageBox.information(self, "已保存", f"已保存 {len(self.settings['mirror_whitelist'])} 条内置线路、"
                                                     f"{len(custom)} 条自定义线路。")
+
+        # ---- 程序自身更新 ----
+        def _prefer_variant(self) -> str:
+            """MainWindow 只会在 GUI 模式构造，所以更新目标恒为 GUI 版，绝不碰 TUI 版。"""
+            return "gui"
+
+        def _on_check_update(self):
+            self.check_update_btn.setEnabled(False)
+            self.status.showMessage("正在检查本程序更新 ...")
+            w = UpdateCheckWorker(self.token, self._prefer_variant(), self)
+            w.done.connect(self._on_update_checked)
+            w.failed.connect(lambda err: self._on_update_check_failed(err))
+            self._keep_worker(w)
+            w.start()
+
+        def _on_update_check_failed(self, err: str):
+            self.check_update_btn.setEnabled(True)
+            self.status.showMessage(f"检查更新失败：{err}")
+            QMessageBox.warning(self, "检查更新", f"检查更新失败：\n{err}")
+
+        def _on_update_checked(self, info: dict):
+            self.check_update_btn.setEnabled(True)
+            if info.get("error"):
+                self._on_update_check_failed(info["error"])
+                return
+            cur, latest = info.get("current", ""), info.get("latest", "")
+            if not info.get("available"):
+                msg = f"当前已是最新版本（{cur}）。"
+                self.status.showMessage(msg)
+                QMessageBox.information(self, "检查更新", msg)
+                return
+            text = f"发现新版本：{cur} → {latest}\n\n"
+            body = info.get("body", "").strip()
+            if body:
+                text += "更新说明：\n" + body[:400] + ("\n..." if len(body) > 400 else "") + "\n\n"
+            text += "是否现在下载安装包？"
+            box = QMessageBox(self)
+            box.setWindowTitle("发现新版本")
+            box.setIcon(QMessageBox.Icon.Information)
+            box.setText(text)
+            now_btn = box.addButton("立即下载", QMessageBox.ButtonRole.AcceptRole)
+            box.addButton("稍后下载", QMessageBox.ButtonRole.RejectRole)
+            box.setDefaultButton(now_btn)
+            box.exec()
+            if box.clickedButton() is now_btn:
+                self._start_update_download(info)
+            else:
+                self.status.showMessage("已跳过下载，可稍后在设置页再次检查更新。")
+
+        def _start_update_download(self, info: dict):
+            dl, *_ = _biz()
+            directory = dl.resolve_download_dir()
+            self.check_update_btn.setEnabled(False)
+            self.status.showMessage(f"正在下载新版本 {info['latest']} ...")
+            w = UpdateDownloadWorker(info["url"], info["name"], directory, self)
+            w.done.connect(lambda saved, kind: self._on_update_downloaded(saved, kind, info["latest"]))
+            w.failed.connect(self._on_update_download_failed)
+            self._keep_worker(w)
+            w.start()
+
+        def _on_update_download_failed(self, err: str):
+            self.check_update_btn.setEnabled(True)
+            self.status.showMessage(f"下载新版本失败：{err}")
+            QMessageBox.warning(self, "下载失败", f"下载新版本安装包失败：\n{err}")
+
+        def _on_update_downloaded(self, saved: str, kind: str, latest: str):
+            self.check_update_btn.setEnabled(True)
+            self.status.showMessage(f"新版本安装包已下载：{saved}")
+            box = QMessageBox(self)
+            box.setWindowTitle("下载完成")
+            box.setIcon(QMessageBox.Icon.Information)
+            box.setText(f"新版本 {latest} 的安装包已下载到：\n{saved}\n\n是否现在运行安装包？")
+            yes_btn = box.addButton("立即安装", QMessageBox.ButtonRole.AcceptRole)
+            box.addButton("稍后安装", QMessageBox.ButtonRole.RejectRole)
+            box.setDefaultButton(yes_btn)
+            box.exec()
+            if box.clickedButton() is not yes_btn:
+                return
+            import subprocess
+            import self_update as su
+            import version
+            if su._running_from_install_dir():
+                QMessageBox.information(
+                    self, "请手动完成安装",
+                    f"当前程序正从安装目录运行，无法在运行中覆盖自身。\n"
+                    f"请关闭本程序后运行安装包：\n{saved}\n"
+                    f"重新打开程序后即为 {latest}。"
+                )
+                version.write_current(latest)
+                self.version_label.setText(f"当前版本：{version.read_current()}")
+                self._refresh_status()
+                return
+            if kind == "zip":
+                QMessageBox.information(self, "便携版已下载",
+                                        f"把压缩包解压到固定目录，运行里面的新版本即可：\n{saved}")
+                return
+            try:
+                subprocess.Popen([saved] + su.SILENT_ARGS)
+            except OSError as exc:
+                QMessageBox.warning(self, "启动安装失败", f"请手动运行安装包：\n{saved}\n\n{exc}")
+                return
+            version.write_current(latest)
+            self.version_label.setText(f"当前版本：{version.read_current()}")
+            self._refresh_status()
 
 
 def main(token: str = "", token_source: str = "") -> int:

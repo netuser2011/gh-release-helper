@@ -86,9 +86,10 @@ def save_config(config: dict) -> Path:
     return CONFIG_FILE
 def set_default_download_dir(path: str | Path) -> Path:
     config = load_config()
-    config["download_dir"] = str(Path(path).expanduser().resolve())
+    resolved = expand_path(str(path)).resolve()
+    config["download_dir"] = str(resolved)
     save_config(config)
-    return Path(config["download_dir"])
+    return resolved
 def clear_default_download_dir() -> None:
     config = load_config()
     if config.pop("download_dir", None) is not None:
@@ -96,13 +97,21 @@ def clear_default_download_dir() -> None:
 def system_download_dir() -> Path:
     home = Path.home()
     return next((home / d for d in ("Downloads", "下载") if (home / d).is_dir()), home / "Downloads")
+def expand_path(text: str) -> Path:
+    """展开 ~ 与 %APPDATA% / %USERPROFILE% 这类环境变量，返回 Path。
+
+    只做字符串展开，不碰文件系统；找不到对应变量时交由调用方判断。
+    """
+    return Path(os.path.expandvars(str(text or "").strip())).expanduser()
+
+
 def resolve_download_dir() -> Path:
     """环境变量 > config.json > 系统下载目录；只算路径，不碰文件系统。"""
     env = os.environ.get(DOWNLOAD_DIR_ENV, "").strip()
     if env:
-        return Path(env).expanduser()
+        return expand_path(env)
     saved = str(load_config().get("download_dir", "")).strip()
-    return Path(saved).expanduser() if saved else system_download_dir()
+    return expand_path(saved) if saved else system_download_dir()
 def download_dir() -> Path:
     target = resolve_download_dir()
     try:

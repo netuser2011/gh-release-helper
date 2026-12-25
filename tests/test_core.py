@@ -322,6 +322,19 @@ class DownloadDirTest(unittest.TestCase):
         os.environ.pop(dl.DOWNLOAD_DIR_ENV, None)
         self.assertEqual(dl.resolve_download_dir(), saved)
 
+    def test_expand_path_supports_env_vars_and_tilde(self):
+        os.environ["GHR_TEST_DIR"] = str(self.root / "via_var")
+        self.assertEqual(dl.expand_path("%GHR_TEST_DIR%/sub"), self.root / "via_var" / "sub")
+        self.assertEqual(dl.expand_path("~"), Path.home())
+        os.environ.pop("GHR_TEST_DIR", None)
+
+    def test_resolve_download_dir_expands_env_var_in_config(self):
+        os.environ.pop(dl.DOWNLOAD_DIR_ENV, None)
+        os.environ["GHR_TEST_DIR"] = str(self.root / "cfg_var")
+        dl.set_default_download_dir("%GHR_TEST_DIR%/downloads")
+        self.assertEqual(dl.resolve_download_dir(), self.root / "cfg_var" / "downloads")
+        os.environ.pop("GHR_TEST_DIR", None)
+
     def test_clear_restores_system_default(self):
         dl.set_default_download_dir(self.root / "chosen")
         dl.clear_default_download_dir()

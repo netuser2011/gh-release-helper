@@ -89,6 +89,53 @@ class GuiWindowTest(unittest.TestCase):
         self.assertIn("Token", self.window.status.currentMessage())
         self.assertIn("已配置", self.window.status.currentMessage())
 
+    def test_settings_shows_version_and_check_update_button(self):
+        import version
+        self.assertIn(version.read_current(), self.window.version_label.text())
+        self.assertNotIn("vV", self.window.version_label.text())
+        self.assertEqual(self.window.check_update_btn.text(), "检查更新")
+        self.assertEqual(self.window._prefer_variant(), "gui")
+
+    def test_favorites_has_one_click_update_button(self):
+        self.assertEqual(self.window.fav_section.update_btn.text(), "一键更新")
+        self.assertTrue(self.window.fav_section.update_btn.isEnabled())
+
+    def test_download_bar_modes_and_release_actions(self):
+        bar = self.window.precise_bar
+        modes = [bar.mode_combo.itemData(i) for i in range(bar.mode_combo.count())]
+        self.assertEqual(modes, ["local", "browser", "link"])
+        self.assertEqual(bar.notes_btn.text(), "更新说明")
+        self.assertEqual(bar.web_btn.text(), "发布页")
+
+    def test_checksum_setting_can_be_turned_off(self):
+        self.assertTrue(self.window.chk_verify.isChecked())
+        self.window.chk_verify.setChecked(False)
+        self.window._save_settings_from_ui()
+        import downloader as dl
+        self.assertFalse(dl.load_config()["verify_checksum"])
+
+    def test_remember_releases_maps_asset_url(self):
+        rel = {"tag_name": "v1", "assets": [
+            {"name": "app.zip", "browser_download_url": "https://x/app.zip"},
+        ]}
+        self.window._remember_releases("o/r", [rel])
+        self.assertEqual(self.window.asset_releases["https://x/app.zip"], rel)
+        self.assertEqual(self.window.current_release, rel)
+
+    def test_asset_filter_by_ext_and_hidden_rows_excluded(self):
+        assets = [
+            {"name": "app-win.zip", "size": 10, "browser_download_url": "https://x/1"},
+            {"name": "app-win.exe", "size": 20, "browser_download_url": "https://x/2"},
+        ]
+        self.window._set_assets(self.window.precise_assets, assets)
+        bar = self.window.precise_filter
+        self.assertTrue(any(bar.ext.itemText(i).startswith("ZIP") for i in range(bar.ext.count())))
+        bar.ext.setCurrentIndex(bar.ext.findData("zip"))
+        self.assertEqual(len(self.window.precise_assets.selected()), 1)
+        self.assertEqual(self.window.precise_assets.selected()[0]["name"], "app-win.zip")
+        bar.ext.setCurrentIndex(0)
+        self.assertEqual(len(self.window.precise_assets.selected()), 2)
+
     def test_default_settings(self):
         self.assertTrue(self.window.chk_latest.isChecked())
         self.assertFalse(self.window.chk_pre.isChecked())

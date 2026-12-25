@@ -41,15 +41,61 @@ def check_self_update(token: str) -> tuple[bool, dict]:
     return True, release
 
 
-def pick_installer(release: dict) -> tuple[dict, str] | None:
-    """优先 Setup.exe，其次 zip；返回 (资产, 类型)。都没有返回 None。"""
+def pick_installer(release: dict, prefer: str = "") -> tuple[dict, str] | None:
+    """优先 Setup.exe，其次 zip；返回 (资产, 类型)。都没有返回 None。
+
+    prefer 为当前界面变体（"gui" / "tui"）时，**只**挑名字含该变体的安装包，
+    绝不跨变体回退：GUI 版检查更新只会装 GUI 版，不会装上 TUI 版。
+    匹配不到对应变体时返回 None（宁可提示无可用包，也不误装另一版）。
+    """
     assets = gh.release_assets(release)
     for kind, exts in (("exe", ["exe"]), ("zip", ["zip"])):
-        for asset in assets:
-            ext = gh.asset_ext(asset.get("name", ""))
-            if ext in exts:
-                return asset, kind
+        same = [a for a in assets if gh.asset_ext(a.get("name", "")) in exts]
+        if prefer:
+            same = [a for a in same if prefer in str(a.get("name", "")).lower()]
+        if same:
+            return same[0], kind
     return None
+
+
+def inspect_update(token: str, prefer: str = "") -> dict:
+    """无界面检查本程序是否有新版本，返回结构化结果（供 GUI 使用）。
+
+    字段：available / current / latest / tag / body / url / name / kind / error。
+    任何可预期失败都收进 error，不抛给调用方、不打印到控制台。
+    """
+    info = {
+        "available": False, "current": version.read_current(), "latest": "",
+        "tag": "", "body": "", "url": "", "name": "", "kind": "", "error": "",
+    }
+    try:
+        release = gh.get_latest_release(SELF_REPO, token)
+    except gh.GitHubError as exc:
+        info["error"] = str(exc)
+        return info
+    tag = str(release.get("tag_name") or "")
+    if not tag:
+        info["error"] = "最新 Release 没有版本号"
+        return info
+    info["tag"] = tag
+    info["latest"] = version.normalize(tag)
+    info["body"] = str(release.get("body") or "")
+    if not version.is_newer(tag, info["current"]):
+        return info
+    info["available"] = True
+    picked = pick_installer(release, prefer)
+    if not picked:
+        label = {"gui": "GUI", "tui": "TUI"}.get(prefer, "")
+        info["error"] = (f"新版本没有{label}版的安装包（Setup.exe / zip）"
+                         if label else "新版本没有可下载的安装包（Setup.exe / zip）")
+        return info
+    asset, kind = picked
+    info["url"] = str(asset.get("browser_download_url") or "")
+    info["name"] = str(asset.get("name") or "")
+    info["kind"] = kind
+    if not info["url"] or not info["name"]:
+        info["error"] = "安装包缺少下载地址"
+    return info
 
 
 def _running_from_install_dir() -> bool:
