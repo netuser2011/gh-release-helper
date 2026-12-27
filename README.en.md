@@ -1,6 +1,8 @@
 # GitHub Release Interactive Download Assistant
 
-A GitHub Release download tool: usable even when you don't know the author — just enter a repository name to search for candidate repos, then filter assets grouped by extension after selecting one, and download with one click. The terminal keeps the v1.2.0 numbered input menu (enter 1/2/3, no mouse clicking needed), and there's also a separate desktop GUI (PySide6); concurrent segmented downloads with resume support, multi-route speed testing to pick the best, automatic running of installers or extraction after download, full-screen viewing of release notes, one-click self-upgrade, and automatic trust of system certificates so it works even with proxy tools running.
+> **[English](README.en.md) · [简体中文](README.md)**
+>
+> A GitHub Release download tool: usable even when you don't know the author — just enter a repository name to search for candidate repos, then filter assets grouped by extension after selecting one, and download with one click. The terminal keeps the v1.2.0 numbered input menu (enter 1/2/3, no mouse clicking needed), and there's also a separate desktop GUI (PySide6); concurrent segmented downloads with resume support, multi-route speed testing to pick the best, automatic running of installers or extraction after download, full-screen viewing of release notes, one-click self-upgrade, and automatic trust of system certificates so it works even with proxy tools running.
 
 Everything goes through the official GitHub REST API; no HTML page scraping.
 
