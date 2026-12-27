@@ -83,7 +83,7 @@ class GuiWindowTest(unittest.TestCase):
     def test_four_tabs(self):
         tabs = self.window.tabs
         names = [tabs.tabText(i) for i in range(tabs.count())]
-        self.assertEqual(names, ["精确下载", "模糊搜索", "收藏夹", "设置"])
+        self.assertEqual(names, ["精确下载", "模糊搜索", "收藏夹", "历史记录", "设置"])
 
     def test_status_bar_shows_token(self):
         self.assertIn("Token", self.window.status.currentMessage())
@@ -106,6 +106,44 @@ class GuiWindowTest(unittest.TestCase):
         self.assertEqual(modes, ["local", "browser", "link"])
         self.assertEqual(bar.notes_btn.text(), "更新说明")
         self.assertEqual(bar.web_btn.text(), "发布页")
+
+    def test_ask_delete_source_confirm_and_cancel(self):
+        class FakeBox:
+            ButtonRole = gui.QMessageBox.ButtonRole
+
+            def __init__(self, parent=None):
+                self.buttons = {}
+
+            def setWindowTitle(self, title):
+                self.title = title
+
+            def setText(self, text):
+                self.text = text
+
+            def addButton(self, text, role):
+                self.buttons[text] = object()
+                return self.buttons[text]
+
+            def setDefaultButton(self, btn):
+                pass
+
+            def exec(self):
+                pass
+
+            def clickedButton(self):
+                return self.buttons["确定"] if self.click_ok else self.buttons["取消"]
+
+        with tempfile.TemporaryDirectory() as t:
+            p = Path(t) / "app.exe"
+            p.write_bytes(b"fake")
+            FakeBox.click_ok = False
+            with patch.object(gui, "QMessageBox", FakeBox):
+                self.window._ask_delete_source(p, "安装完成", "是否删除？", "安装包")
+            self.assertTrue(p.exists())
+            FakeBox.click_ok = True
+            with patch.object(gui, "QMessageBox", FakeBox):
+                self.window._ask_delete_source(p, "安装完成", "是否删除？", "安装包")
+            self.assertFalse(p.exists())
 
     def test_checksum_setting_can_be_turned_off(self):
         self.assertTrue(self.window.chk_verify.isChecked())
