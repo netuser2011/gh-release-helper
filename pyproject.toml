@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "gh-release-helper"
-version = "2.1.0"
+version = "2.2.0"
 description = "GitHub Release 交互式下载助手：搜索、收藏、一键下载"
 requires-python = ">=3.10"
 dependencies = [
@@ -18,7 +18,8 @@ dependencies = [
 py-modules = [
     "ghd", "main", "cli", "gui", "tui", "flow_common", "self_update",
     "post_download", "pager", "github_api", "downloader", "version",
-    "favorites", "ui", "syscert", "bootstrap", "checksum",
+    "favorites", "ui", "syscert", "bootstrap", "checksum", "models", "gui_crash",
+    "downloads_history",
 ]
 
 # ghd 命令：装好后任何目录直接 `ghd <参数>`，等价于 `python main.py <参数>`。
@@ -30,11 +31,12 @@ ghd = "ghd:main"
 gui = ["PySide6>=6.6,<7"]
 tui = ["textual>=0.80,<1"]
 
-# mypy 渐进式接入：现阶段只检查 4 个核心模块。
+# mypy 渐进式接入：现阶段只检查核心模块与共享数据结构。
 # main.py / tui.py / ui.py 大量用 dict 传递 release/asset/favorite，
 # 严格模式会因缺键类型产生大量噪音，等核心模块干净后再逐步纳入。
+# models.py 是 release/asset/favorite 的 TypedDict 定义，本身无运行逻辑，必须在检查范围内。
 [tool.mypy]
 python_version = "3.10"
-files = ["github_api.py", "downloader.py", "version.py", "favorites.py"]
+files = ["models.py", "github_api.py", "downloader.py", "version.py", "favorites.py", "downloads_history.py"]
 ignore_missing_imports = true
 show_error_codes = true
