@@ -3,6 +3,31 @@
 The format is based on [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/), and this project adheres to
 [Semantic Versioning](https://semver.org/lang/zh-CN/).
 
+## [2.2.0] - 2026-12-27
+
+### Added
+
+- **GUI "History" tab (highlight)**: A new "History" tab on the top bar, placed between Favorites and Settings. Every successful download is automatically recorded to `history.json` (file name, author/repo, stars snapshot, saved path, original download URL, file kind, download time). Even if you dismiss the post-download "Run/Extract/Preview" dialog, the file can always be found here later. The list is reverse-chronological; each row shows name, author/repo, stars, download time, and an action button group:
+  - **Run** (exe/msi) or **Extract** (zip) — reuses `post_download.launch/extract`
+  - **Open in browser** — opens the asset's Release page (falls back to the repo page when no URL)
+  - **Show in Explorer** — locates the file in File Explorer
+  - **Delete** — prompts "Delete the original file too? / Remove from history only"; auto-degrades to "remove from history only" when the file no longer exists on disk
+- **Non-blocking writes**: a failed history write only shows a status-bar message and never affects whether the download itself counts as successful.
+- **Dedup & cap**: re-downloading the same path overwrites the old entry; the store keeps at most 200 entries, dropping the oldest automatically.
+- **Corruption recovery**: a corrupted `history.json` is renamed to `.bak` and rebuilt empty, matching `favorites.json`.
+
+### Changed
+
+- **Version bump**: `version.txt` is now `V2.2.0`; `pyproject.toml`, `setup-gui.iss`, and `setup-tui.iss` updated in sync.
+- **GUI build switched to Windows GUI subsystem**: `GHDownloader.spec` now uses `console=False` for the GUI variant (TUI keeps `console=True`). Double-clicking the GUI no longer opens a black console window, and closing the GUI no longer drags down a console.
+- **GUI error fallback without console**: new `gui_crash.py` — when frozen and there is no console, `bootstrap.fatal_exit` shows a Windows message box and writes `crash.log`, so errors are never silently swallowed.
+- **README language switch**: both README.md and README.en.md now carry a "简体中文 · English" link row at the top, so the GitHub home page can jump to the English version (previously it only showed Chinese).
+- **Typing coverage**: `models.py` adds `HistoryRecord` / `HistoryStore` TypedDicts; `downloads_history.py` joins the mypy scope; `py-modules` and the CI compile list are updated.
+
+### Docs
+
+- Bilingual README / CHANGELOG / RELEASE_NOTES / PUBLISHING synced to 2.2.0; 318 offline test cases (including the history module and tab-bar assertion).
+
 ## [2.1.0] - 2026-12-26
 
 ### Added
