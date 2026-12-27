@@ -48,15 +48,43 @@ def _wait_for_enter():
 
 
 def fatal_exit(message, err=None, code=1):
-    """打印致命错误、写进 crash.log、等用户按键后再退出。"""
-    print("\n" + message, file=sys.stderr)
+    """打印致命错误、写进 crash.log、等用户按键后再退出。
+
+    console=False 打包的 GUI 版没有控制台（sys.stderr 为 None）：此时 print 无处
+    可显示，改为同时用 Windows 消息框弹出错误，保证用户看得见、不会闪退成「什么都没发生」。
+    """
+    # 先拼好完整文本：print 和弹窗共用一份，crash.log 也用它。
+    import io
+    buf = io.StringIO()
+    buf.write("\n" + str(message) + "\n")
     if err is not None:
-        traceback.print_exception(type(err), err, err.__traceback__, file=sys.stderr)
+        import traceback
+        buf.write("\n")
+        buf.write("".join(traceback.format_exception(type(err), err, err.__traceback__)))
+    full = buf.getvalue()
+
+    if hasattr(sys.stderr, "write"):
+        # 源码 / console=True：照原样打印到终端，开发时看得见。
+        print(full, file=sys.stderr)
     saved = _append_log(message)
-    if saved:
+    if saved and hasattr(sys.stderr, "write"):
         print("（上面的内容也已写入 %s）" % saved, file=sys.stderr)
-    sys.stderr.flush()
-    _wait_for_enter()
+
+    # 无控制台（console=False 打包的 GUI 版）：用原生消息框弹出来。
+    if not hasattr(sys.stderr, "write"):
+        try:
+            import gui_crash
+
+            gui_crash.show_message_box(
+                "GitHub Release 下载助手 - 启动失败",
+                full + ("\n\n（详细日志已写入 %s）" % saved if saved else ""),
+            )
+        except Exception:  # noqa: BLE001 - 弹窗失败也不影响退出
+            pass
+
+    if hasattr(sys.stderr, "write"):
+        sys.stderr.flush()
+        _wait_for_enter()
     raise SystemExit(code)
 
 
