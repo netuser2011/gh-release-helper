@@ -6,6 +6,9 @@
 # 个人收藏夹及其损坏备份
 favorites.json
 favorites.json.bak
+# 个人下载历史（含本机路径）及其损坏备份
+history.json
+history.json.bak
 # 个人下载目录偏好
 config.json
 # 崩溃日志（可能含本机路径）
