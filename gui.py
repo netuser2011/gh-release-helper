@@ -12,6 +12,7 @@
 """
 from __future__ import annotations
 
+import zipfile
 from pathlib import Path
 
 # ---------- 可测试的纯逻辑（不依赖 Qt，也不依赖网络） ----------
@@ -401,6 +402,21 @@ if _QT_OK:
                 return
             self.done.emit(rows, pending, notice)
 
+    class InstallWaitWorker(QThread):
+        """等待安装进程退出，结果回主线程弹「安装完成」提示。"""
+        exited = Signal(int)
+        failed = Signal(str)
+
+        def __init__(self, proc, parent=None):
+            super().__init__(parent)
+            self.proc = proc
+
+        def run(self):
+            try:
+                self.exited.emit(int(self.proc.wait()))
+            except Exception as exc:  # noqa: BLE001
+                self.failed.emit(str(exc))
+
 
 # ---------- 界面组件 ----------
 
@@ -609,6 +625,175 @@ if _QT_OK:
             if item:
                 self.repo_selected.emit(item.text())
 
+    class HistorySection(QWidget):
+        """下载历史列表：名称 / 作者 / 星标 / 下载时间 + 运行(或解压) / 浏览器 / 预览 / 删除。"""
+        history_changed = Signal()
+
+        def __init__(self, parent=None):
+            super().__init__(parent)
+            self.table = QTableWidget(0, 5, self)
+            self.table.setHorizontalHeaderLabels(
+                ["文件名", "作者 / 仓库", "星标", "下载时间", "操作"])
+            self.table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
+            self.table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
+            self.table.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
+            self.table.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
+            self.table.horizontalHeader().setSectionResizeMode(4, QHeaderView.ResizeMode.Fixed)
+            self.table.setColumnWidth(4, 340)
+            self._items: list[dict] = []
+            layout = QVBoxLayout(self)
+            layout.addWidget(self.table)
+            self.reload()
+
+        def reload(self) -> None:
+            """从 history.json 重新读一遍，刷新整表。"""
+            import downloads_history as dh
+            store = dh.load()
+            items = dh.entries(store)
+            self._items = list(items)
+            self.table.setRowCount(len(items))
+            for row, rec in enumerate(items):
+                self.table.setItem(row, 0, QTableWidgetItem(str(rec.get("name", ""))))
+                self.table.setItem(row, 1, QTableWidgetItem(str(rec.get("full_name") or "")))
+                self.table.setItem(row, 2, QTableWidgetItem(str(rec.get("stars", 0))))
+                self.table.setItem(row, 3, QTableWidgetItem(str(rec.get("downloaded_at", ""))))
+                self.table.setCellWidget(row, 4, self._make_action_cell(row, rec))
+
+        def _make_action_cell(self, row: int, rec: dict) -> QWidget:
+            """构造一行的操作按钮组：运行/解压 + 浏览器 + 预览 + 删除。"""
+            import post_download as pd
+            cell = QWidget()
+            h = QHBoxLayout(cell)
+            h.setContentsMargins(2, 2, 2, 2)
+            kind = str(rec.get("kind", "other"))
+            path_str = str(rec.get("path", ""))
+            # 主操作按钮：launch → 运行；archive → 解压；other → 预览
+            if kind == "launch":
+                main_btn = QPushButton("运行")
+            elif kind == "archive":
+                main_btn = QPushButton("解压")
+            else:
+                main_btn = QPushButton("预览")
+            main_btn.clicked.connect(lambda _c=False, r=row, p=path_str, k=kind: self._on_main(r, p, k))
+            h.addWidget(main_btn)
+            browser_btn = QPushButton("浏览器打开")
+            browser_btn.clicked.connect(lambda _c=False, r=row: self._on_browser(r))
+            h.addWidget(browser_btn)
+            preview_btn = QPushButton("资源管理器")
+            preview_btn.clicked.connect(lambda _c=False, r=row: self._on_preview(r))
+            h.addWidget(preview_btn)
+            del_btn = QPushButton("删除")
+            del_btn.setProperty("danger", True)
+            del_btn.clicked.connect(lambda _c=False, r=row: self._on_delete(r))
+            h.addWidget(del_btn)
+            return cell
+
+        def _rec(self, row: int) -> dict:
+            if 0 <= row < len(self._items):
+                return self._items[row]
+            return {}
+
+        def _on_main(self, row: int, path_str: str, kind: str) -> None:
+            """主操作按钮：exe → 运行；zip → 解压；other → 资源管理器预览。"""
+            import post_download as pd
+            if not path_str:
+                QMessageBox.information(self, "提示", "这条历史没有记录文件路径")
+                return
+            path = Path(path_str)
+            if not path.is_file():
+                box = QMessageBox(self)
+                box.setWindowTitle("文件已不存在")
+                box.setText(f"原文件已找不到：\n{path_str}\n\n是否从历史记录里删除这条？")
+                yes = box.addButton("删除历史", QMessageBox.ButtonRole.AcceptRole)
+                box.addButton("保留", QMessageBox.ButtonRole.RejectRole)
+                box.exec()
+                if box.clickedButton() is yes:
+                    self._do_remove(row, delete_file=False)
+                return
+            try:
+                if kind == "launch":
+                    pd.launch(path)
+                elif kind == "archive":
+                    target = pd.extract(path)
+                    QMessageBox.information(self, "解压完成",
+                                            f"已解压到：\n{target}")
+                else:
+                    pd.open_preview(path)
+            except OSError as exc:
+                QMessageBox.warning(self, "操作失败", str(exc))
+
+        def _on_browser(self, row: int) -> None:
+            """在浏览器中打开该资产的 Release 页（没有 URL 就打开仓库主页）。"""
+            dl, *_ = _biz()
+            rec = self._rec(row)
+            url = str(rec.get("url") or "")
+            if not url:
+                full = str(rec.get("full_name") or "")
+                url = f"https://github.com/{full}" if full else ""
+            if not url:
+                QMessageBox.information(self, "提示", "这条历史没有可用的链接")
+                return
+            dl.open_in_browser(url)
+
+        def _on_preview(self, row: int) -> None:
+            """在文件资源管理器中定位该文件。"""
+            import post_download as pd
+            rec = self._rec(row)
+            path_str = str(rec.get("path", ""))
+            if not path_str:
+                QMessageBox.information(self, "提示", "这条历史没有记录文件路径")
+                return
+            if not pd.open_preview(Path(path_str)):
+                QMessageBox.warning(self, "打开失败", f"无法打开资源管理器预览：\n{path_str}")
+
+        def _on_delete(self, row: int) -> None:
+            """删除历史条目：弹框询问是否同时删除原文件。"""
+            rec = self._rec(row)
+            path_str = str(rec.get("path", ""))
+            exists = bool(path_str) and Path(path_str).is_file()
+            box = QMessageBox(self)
+            box.setWindowTitle("删除历史记录")
+            text = f"即将删除这条历史记录：\n{rec.get('name', '')}\n"
+            if exists:
+                text += f"\n原文件仍在：\n{path_str}\n\n是否同时删除原文件？"
+            else:
+                text += "\n（原文件已不在磁盘上）\n\n只删除历史记录。"
+            box.setText(text)
+            if exists:
+                both = box.addButton("同时删除原文件", QMessageBox.ButtonRole.AcceptRole)
+                only_hist = box.addButton("只删历史", QMessageBox.ButtonRole.RejectRole)
+                box.setDefaultButton(both)
+            else:
+                box.addButton("确定", QMessageBox.ButtonRole.AcceptRole)
+                box.addButton("取消", QMessageBox.ButtonRole.RejectRole)
+            box.exec()
+            clicked = box.clickedButton()
+            if clicked is None:
+                return
+            if exists and clicked is only_hist:
+                self._do_remove(row, delete_file=False)
+            elif exists and clicked is both:
+                self._do_remove(row, delete_file=True)
+            elif not exists and clicked.text() == "确定":
+                self._do_remove(row, delete_file=False)
+
+        def _do_remove(self, row: int, *, delete_file: bool) -> None:
+            """真正删除：先（可选）删原文件，再从 history.json 移除条目并刷新。"""
+            import downloads_history as dh
+            import post_download as pd
+            rec = self._rec(row)
+            path_str = str(rec.get("path", ""))
+            if delete_file and path_str:
+                try:
+                    pd.delete(Path(path_str))
+                except OSError as exc:
+                    QMessageBox.warning(self, "删除原文件失败", str(exc))
+            store = dh.load()
+            dh.remove(store, row)
+            dh.save(store)
+            self.reload()
+            self.history_changed.emit()
+
     class SearchSection(QWidget):
         """模糊搜索：输入框 + 仓库结果表（每行右侧爱心 + 查看文件按钮）。"""
         selected_repo = Signal(str)
@@ -713,10 +898,12 @@ if _QT_OK:
             self.precise_page = self._build_precise_page()
             self.search_page = self._build_search_page()
             self.favorites_page = self._build_favorites_page()
+            self.history_page = self._build_history_page()
             self.settings_page = self._build_settings_page()
             tabs.addTab(self.precise_page, "精确下载")
             tabs.addTab(self.search_page, "模糊搜索")
             tabs.addTab(self.favorites_page, "收藏夹")
+            tabs.addTab(self.history_page, "历史记录")
             tabs.addTab(self.settings_page, "设置")
             self.setCentralWidget(tabs)
 
@@ -725,7 +912,9 @@ if _QT_OK:
             self.fav_section.favorites_changed.connect(self._refresh_favorites)
             self.fav_section.repo_selected.connect(self._on_fav_pick)
             self.fav_section.update_requested.connect(self._on_fav_check_updates)
-            # 每次切到收藏夹页都刷新，确保看到的永远是最新的
+            # 历史变化（下载落盘 / 删除条目）→ 刷新历史列表
+            self.history_section.history_changed.connect(self._refresh_history)
+            # 每次切到收藏夹 / 历史记录页都刷新，确保看到的永远是最新的
             tabs.currentChanged.connect(self._on_tab_changed)
             # "查看选中仓库的文件"按钮：取当前选中行的仓库名
             self.search_section.view_btn.clicked.connect(
@@ -760,9 +949,17 @@ if _QT_OK:
             self.fav_section.reload(_biz()[1].load())
             self._refresh_status()
 
+        def _refresh_history(self) -> None:
+            """历史记录页：重新读 history.json 刷新列表（下载落盘或删除条目时调用）。"""
+            self.history_section.reload()
+            self._refresh_status()
+
         def _on_tab_changed(self, index: int) -> None:
-            if self.tabs.tabText(index) == "收藏夹":
+            label = self.tabs.tabText(index)
+            if label == "收藏夹":
                 self._refresh_favorites()
+            elif label == "历史记录":
+                self._refresh_history()
 
         # ---- 设置读写（写入 config.json 的新字段，与 download_dir 共存） ----
         def _load_settings(self) -> dict:
@@ -873,6 +1070,17 @@ if _QT_OK:
             self.fav_bar.notes_btn.clicked.connect(lambda: self._on_show_notes(self.current_repo))
             self.fav_bar.web_btn.clicked.connect(lambda: self._on_open_release_page(self.current_repo))
             self.fav_section.reload(_biz()[1].load())
+            return page
+
+        def _build_history_page(self) -> QWidget:
+            """历史记录页：单列列表即可（下载已完成，不需要再展示资产/下载区）。"""
+            page = QWidget()
+            layout = QVBoxLayout(page)
+            hint = QLabel("这里按时间倒序列出最近下载成功的文件；关掉下载弹窗后也能在这里找回。")
+            hint.setWordWrap(True)
+            layout.addWidget(hint)
+            self.history_section = HistorySection()
+            layout.addWidget(self.history_section, 1)
             return page
 
         def _build_settings_page(self) -> QWidget:
@@ -1261,43 +1469,109 @@ if _QT_OK:
                     QMessageBox.warning(self, "删除失败", str(exc))
             return False  # 校验不通过：无论删没删都不自动运行/解压
 
+        def _record_download_history(self, name: str, saved: str, kind: str, path: Path) -> None:
+            """把一次成功落盘的下载写进 history.json。出错也只吞掉，不阻塞下载流程。"""
+            try:
+                import downloads_history as dh
+                _, fav, _, _, _, _ = _biz()
+                full = self.current_repo or ""
+                owner, repo = "", ""
+                if full and "/" in full:
+                    owner, repo = full.split("/", 1)
+                url = self._url_for_asset(name)
+                # 星标：优先从收藏夹快照里读，拿不到就留 0
+                stars = 0
+                if full:
+                    store = fav.load()
+                    existing = fav.find_key(store, full)
+                    if existing:
+                        stars = int(store.get("repos", {}).get(existing, {}).get("stars", 0) or 0)
+                hstore = dh.load()
+                dh.add(hstore, name=name, owner=owner, repo=repo, full_name=full,
+                       stars=stars, path=str(path), url=url, kind=kind)
+                dh.save(hstore)
+                self.status.showMessage(f"已记入历史记录：{name}")
+                # 历史列表若已建，顺手刷新（用户切到「历史记录」页就能看到新条目）
+                section = getattr(self, "history_section", None)
+                if section is not None:
+                    section.reload()
+            except OSError as exc:
+                # 写历史失败不该让用户以为下载没成功
+                self.status.showMessage(f"下载成功，但写历史记录失败：{exc}")
+
         def _after_file_saved(self, name: str, saved: str):
-            """下载后处理：安装包问是否运行、zip 自动解压并问删包（与 TUI 一致）。"""
+            """下载后按类型弹窗：exe 运行/预览，zip 解压/预览；结束后再问是否删除原文件。"""
             import post_download as pd
-            from pathlib import Path
             path = Path(saved)
             kind = pd.kind_of(path)
+            # 先记进历史记录（弹窗之前就写盘，关掉弹窗也能在「历史记录」页找回）
+            self._record_download_history(name, saved, kind, path)
             if kind == "launch":
                 box = QMessageBox(self)
                 box.setWindowTitle("下载完成")
-                box.setText(f"{name} 已下载到：\n{saved}\n\n是否现在运行安装包？")
-                yes = box.addButton("立即运行", QMessageBox.ButtonRole.AcceptRole)
-                box.addButton("稍后手动", QMessageBox.ButtonRole.RejectRole)
-                box.setDefaultButton(yes)
+                box.setText(f"{name} 已下载到：\n{saved}\n\n是否直接运行安装包？")
+                run_btn = box.addButton("直接运行安装包", QMessageBox.ButtonRole.AcceptRole)
+                box.addButton("在文件资源管理器中打开预览", QMessageBox.ButtonRole.RejectRole)
+                box.setDefaultButton(run_btn)
                 box.exec()
-                if box.clickedButton() is yes:
-                    try:
-                        pd.launch(path)
-                    except OSError as exc:
-                        QMessageBox.warning(self, "启动失败", f"无法启动安装包：\n{exc}\n请手动运行：{saved}")
+                if box.clickedButton() is not run_btn:
+                    if not pd.open_preview(path):
+                        QMessageBox.warning(self, "打开失败", f"无法打开资源管理器预览：\n{saved}")
+                    return
+                try:
+                    proc = pd.launch(path)
+                except OSError as exc:
+                    QMessageBox.warning(self, "启动失败", f"无法启动安装包：\n{exc}\n请手动运行：{saved}")
+                    return
+                self.status.showMessage(f"已启动安装包：{name}，等待安装结束 ...")
+                w = InstallWaitWorker(proc, self)
+                w.exited.connect(lambda code: self._on_install_exited(code, path, name))
+                w.failed.connect(lambda err: self.status.showMessage(f"等待安装结束失败：{err}"))
+                self._keep_worker(w)
+                w.start()
             elif kind == "archive":
+                box = QMessageBox(self)
+                box.setWindowTitle("下载完成")
+                box.setText(f"{name} 已下载到：\n{saved}\n\n是否立即解压该压缩包？")
+                extract_btn = box.addButton("立即解压该压缩包", QMessageBox.ButtonRole.AcceptRole)
+                box.addButton("打开预览", QMessageBox.ButtonRole.RejectRole)
+                box.setDefaultButton(extract_btn)
+                box.exec()
+                if box.clickedButton() is not extract_btn:
+                    if not pd.open_preview(path):
+                        QMessageBox.warning(self, "打开失败", f"无法打开资源管理器预览：\n{saved}")
+                    return
                 try:
                     target = pd.extract(path)
-                except (OSError, ValueError) as exc:
+                except (OSError, ValueError, zipfile.BadZipFile) as exc:
                     self.status.showMessage(f"解压 {name} 失败：{exc}")
+                    QMessageBox.warning(self, "解压失败", f"解压 {name} 失败：\n{exc}")
                     return
-                box = QMessageBox(self)
-                box.setWindowTitle("解压完成")
-                box.setText(f"{name} 已自动解压到：\n{target}\n\n是否删除压缩包？")
-                yes = box.addButton("删除压缩包", QMessageBox.ButtonRole.AcceptRole)
-                box.addButton("保留", QMessageBox.ButtonRole.RejectRole)
-                box.setDefaultButton(yes)
-                box.exec()
-                if box.clickedButton() is yes:
-                    try:
-                        pd.delete(path)
-                    except OSError as exc:
-                        QMessageBox.warning(self, "删除失败", f"删除压缩包失败：{exc}")
+                self._ask_delete_source(path, "解压完成",
+                                        f"{name} 已解压到：\n{target}\n\n是否删除原压缩包？", "压缩包")
+
+        def _on_install_exited(self, code: int, path: Path, name: str):
+            title = "安装完成" if code == 0 else "安装程序已结束"
+            self._ask_delete_source(path, title,
+                                    f"{name} 的安装程序已结束（退出码 {code}）。\n是否删除原安装包？", "安装包")
+
+        def _ask_delete_source(self, path: Path, title: str, text: str, label: str) -> None:
+            import post_download as pd
+            box = QMessageBox(self)
+            box.setWindowTitle(title)
+            box.setText(text)
+            ok = box.addButton("确定", QMessageBox.ButtonRole.AcceptRole)
+            box.addButton("取消", QMessageBox.ButtonRole.RejectRole)
+            box.setDefaultButton(ok)
+            box.exec()
+            if box.clickedButton() is not ok:
+                self.status.showMessage(f"已保留原{label}：{path}")
+                return
+            try:
+                pd.delete(path)
+                self.status.showMessage(f"已删除原{label}：{path}")
+            except OSError as exc:
+                QMessageBox.warning(self, "删除失败", f"删除原{label}失败：\n{exc}")
 
         # ---- 设置页事件 ----
         def _save_settings_from_ui(self):
