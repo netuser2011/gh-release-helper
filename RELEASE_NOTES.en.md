@@ -1,8 +1,8 @@
 # GH Downloader v2.2.0
 
-> **Dismiss the post-download dialog and still find the file later — a new "History" tab; double-clicking the GUI no longer opens a black console.**
+> **New "History" tab — dismiss the post-download dialog, and still find the file later in the history page.**
 
-v2.1.0 brought the GUI to parity with the terminal edition, but a real pain point remained: after a download completes, a dialog asks "Run / Extract / Preview" — if you're busy and dismiss it, the file becomes impossible to find later. v2.2.0 solves this with a new "History" tab, and also fixes the old annoyance where double-clicking the GUI opened a black console window.
+v2.1.0 brought the GUI to parity with the terminal edition, but a real pain point remained: after a download completes, a dialog asks "Run / Extract / Preview" — if you're busy and dismiss it, the file becomes impossible to find later. v2.2.0 solves this with a new "History" tab; it also fixes the old annoyance where double-clicking the GUI opened a black console window.
 
 ---
 
