@@ -25,6 +25,10 @@ a = Analysis(
 )
 pyz = PYZ(a.pure)
 
+# GUI 版 console=False：双击直接出图形窗口、无黑框，关 GUI 不会牵连控制台。
+# 无控制台时 bootstrap.fatal_exit 会改用 Windows 消息框弹错误（见 gui_crash.py），
+# 不会再出现「报错无处显示」。TUI 版必须保留 console=True（终端界面本身依赖控制台）。
+# 即：只有 TUI 变体才要控制台窗口，GUI 变体不要。
 exe = EXE(
     pyz,
     a.scripts,
@@ -35,10 +39,7 @@ exe = EXE(
     bootloader_ignore_signals=False,
     strip=False,
     upx=False,
-    # GUI 骨架阶段保持 console=True：TUI 与 bootstrap 报错都依赖控制台。
-    # 等 GUI 界面定型、并安装 PySide6 后，再改 console=False 实现「双击无黑框」，
-    # 届时 bootstrap.fatal_exit 需改为弹窗呈现（见 gui.py 的 ImportError 兜底）。
-    console=True,
+    console=_is_tui,
     disable_windowed_traceback=False,
     argv_emulation=False,
     target_arch=None,
