@@ -3,6 +3,31 @@
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循
 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.2.0] - 2026-12-27
+
+### 新增
+
+- **GUI 「历史记录」标签页（重点）**：顶部标签栏新增「历史记录」标签，位置在收藏夹右侧、设置左侧。每次下载成功落盘后自动记入 `history.json`（含文件名、作者/仓库、星标快照、落盘路径、原始下载 URL、文件类型、下载时间），弹窗问「运行/解压/预览」时即便关掉弹窗也能事后找回。列表按时间倒序，每行显示文件名、作者/仓库、星标、下载时间，右侧操作按钮组：
+  - **运行**（exe/msi 类）或 **解压**（zip 类）——复用 `post_download.launch/extract`
+  - **浏览器打开**——打开该资产的 Release 页（无 URL 时回退到仓库主页）
+  - **资源管理器**——在文件资源管理器中定位该文件
+  - **删除**——弹框询问「同时删除原文件 / 只删历史」；原文件已不在磁盘时自动降级为「只删历史」
+- **下载后写盘失败不阻塞**：历史记录写入失败只在状态栏提示，绝不影响下载本身的成功判定。
+- **历史记录去重与上限**：同路径重复下载会先覆盖旧记录；最多保留 200 条，超出自动丢弃最旧的。
+- **损坏自动重建**：`history.json` 损坏时改名 `.bak` 备份后重建空结构，与 `favorites.json` 行为一致。
+
+### 变更
+
+- **版本号升级**：`version.txt` 升至 `V2.2.0`，`pyproject.toml` / `setup-gui.iss` / `setup-tui.iss` 同步。
+- **GUI 打包改 Windows 子系统**：`GHDownloader.spec` 中 GUI 变体 `console=False`（TUI 变体保持 `console=True`）。双击 GUI 不再弹黑色控制台窗口，关 GUI 也不会牵连控制台。
+- **GUI 无控制台报错兜底**：新增 `gui_crash.py`，frozen 且无控制台时 `bootstrap.fatal_exit` 改用 Windows 消息框弹错误并写 `crash.log`，不再出现「报错无处显示」。
+- **README 顶部加语言切换**：中文版与英文版 README 顶部新增「简体中文 · English」互链，GitHub 主页可一键切到英文版（此前主页只显示中文）。
+- **类型安全扩面**：`models.py` 新增 `HistoryRecord` / `HistoryStore` TypedDict；`downloads_history.py` 纳入 mypy 检查范围；`py-modules` / CI 编译列表同步补入。
+
+### 文档
+
+- 中英双语 README / CHANGELOG / RELEASE_NOTES / PUBLISHING 同步到 2.2.0；新增 318 个离线测试用例（含历史记录模块与标签页断言）。
+
 ## [2.1.0] - 2026-12-26
 
 ### 新增
